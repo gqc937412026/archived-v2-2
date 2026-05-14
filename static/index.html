@@ -1,0 +1,3129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>神陨：深渊私语</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&display=swap');
+    .font-game {
+        font-family: 'ZCOOL QingKe HuangYou', 'Microsoft YaHei', sans-serif;
+    }
+    .font-story {
+        font-family: 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'Heiti SC', sans-serif;
+        letter-spacing: 0.05em; /* 轻微增加字间距，避免文字挤在一起 */
+    }
+    /* 隐藏滚动条但保留滚动功能 */
+    ::-webkit-scrollbar { display: none; }
+    [v-cloak] {
+        display: none !important;
+    }
+    
+    /* 手机端容器样式：限制最大宽度，居中，充满屏幕高度 */
+    .mobile-container {
+        max-width: 480px; margin: 0 auto; height: 100vh; position: relative;
+        overflow-y: auto; overflow-x: hidden;
+        box-shadow: 0 0 40px rgba(0,0,0,0.8);
+        transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* 全局特效：CRT 屏幕扫描线遮罩 */
+    .scanlines {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.1) 50%, rgba(0,0,0,0.1));
+        background-size: 100% 4px; pointer-events: none; 
+        z-index: 20; /* 👈 从 9999 降到 20 */
+        opacity: 0.6;
+    }
+    @keyframes pulse-glow {
+        0%, 100% { opacity: 1; text-shadow: 0 0 5px currentColor, 0 0 10px currentColor; }
+        50% { opacity: 0.7; text-shadow: none; }
+    }
+    .animate-pulse-glow { animation: pulse-glow 2.5s infinite; }
+
+    /* === 1. 终端登录/菜单 (赛博青色终端) === */
+    .theme-auth { 
+        background-color: #050a0a; color: #00ffcc; 
+        font-family: 'Courier New', Courier, monospace; 
+        background-image: radial-gradient(circle at 20% 30%, rgba(0, 255, 204, 0.05) 0%, transparent 50%),
+                          radial-gradient(circle at 80% 70%, rgba(0, 100, 255, 0.03) 0%, transparent 40%);
+    }
+    .theme-auth .border-current { border-color: rgba(0, 255, 204, 0.4); }
+    .theme-auth .hover\:bg-current:hover { background-color: #00ffcc !important; box-shadow: 0 0 20px rgba(0, 255, 204, 0.6); color: #050a0a !important; }
+    .theme-auth .hover\:text-black:hover { color: #050a0a !important; }
+    .theme-auth .neon-text { text-shadow: 0 0 5px #00ffcc, 0 0 10px #00ffcc; }
+    .theme-auth .neon-text-pink { color: #ff00ff; text-shadow: 0 0 5px #ff00ff; } /* Pink accent */
+
+    /* === 2. 白天 Tier 1：贫民窟 (Cyber Cyan Terminal - 配色同 auth) === */
+    .theme-day-t1 { 
+        background-color: #050a0a; color: #00ffcc; 
+        font-family: 'Courier New', Courier, monospace; 
+        background-image: radial-gradient(circle at 10% 20%, rgba(0, 255, 204, 0.04) 0%, transparent 50%),
+                          linear-gradient(to bottom, transparent 80%, rgba(0, 0, 0, 0.8) 100%);
+    }
+    .theme-day-t1 .border-current { border-color: rgba(0, 255, 204, 0.4); }
+    .theme-day-t1 .hover\:bg-current:hover { background-color: #00ffcc !important; box-shadow: 0 0 15px rgba(0, 255, 204, 0.5); color: #050a0a !important; }
+    .theme-day-t1 .hover\:text-black:hover { color: #050a0a !important; }
+    .theme-day-t1 .bg-current { background-color: #00ffcc; } /* Progress bar color */
+    .theme-day-t1 .text-yellow-400 { color: #dce011; } /* Shop money color changed to pink */
+
+    /* === 3. 白天 Tier 2/3：高端写字楼 (浅灰底色，深色线框，现代且压抑 - 保留) === */
+    .theme-day-t2 { 
+        background-color: #e5e7eb; color: #111827; 
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-image: linear-gradient(to bottom, #f3f4f6, #d1d5db);
+    }
+    .theme-day-t2 .border-current { border-color: #374151; }
+    .theme-day-t2 .hover\:bg-current:hover { background-color: #111827 !important; box-shadow: 0 0 15px rgba(17, 24, 39, 0.3); color: #e5e7eb !important; }
+    .theme-day-t2 .hover\:text-black:hover { color: #e5e7eb !important; }
+    .theme-day-t2 .bg-gray-800 { background-color: #cbd5e1 !important; } /* progress bar back */
+    .theme-day-t2 .bg-current { background-color: #111827; } /* progress bar color */
+
+    /* === 4. 夜晚 Tier 1/2：深渊私影 (红蓝 ByteDance 风 - 深蓝底，亮粉粉，青绿青) === */
+    .theme-night-t12 { 
+        background-color: #080a1a; color: #ff2aeb; /* Magenta Pink main color */
+        font-family: 'Courier New', Courier, monospace;
+        background-image: radial-gradient(circle at 15% 75%, rgba(0, 255, 204, 0.1) 0%, transparent 60%), /* Cyan glow */
+                          radial-gradient(circle at 85% 25%, rgba(255, 42, 235, 0.08) 0%, transparent 60%); /* Pink glow */
+    }
+    .theme-night-t12 .border-current { border-color: rgba(255, 42, 235, 0.5); } /* Pink borders */
+    .theme-night-t12 .hover\:bg-current:hover { background-color: #ff2aeb !important; box-shadow: 0 0 20px #ff2aeb; color: #080a1a !important; }
+    .theme-night-t12 .hover\:text-black:hover { color: #080a1a !important; }
+    
+    .theme-night-t12 .text-green-400 { color: #00ffcc; } /* Happy response */
+    .theme-night-t12 .text-red-400 { color: #ff0055; } /* Unhappy response */
+    .theme-night-t12 .text-cyan-300 { color: #a0ffff; } /* Speaker name */
+    .theme-night-t12 .bg-gray-800 { background-color: rgba(0, 255, 204, 0.1) !important; border-color: rgba(0, 255, 204, 0.4); color: #00ffcc; } /* User input box change to cyan style */
+    .theme-night-t12 .shadow-\[0_0_10px_purple\] { box-shadow: 0 0 10px #ff2aeb; } /* hidden option glow */
+    .theme-night-t12 .text-purple-300 { color: #ff2aeb; } /* hidden option text */
+    .theme-night-t12 .hover\:bg-purple-900:hover { background-color: rgba(255, 42, 235, 0.2); } /* hidden option hover */
+    .theme-night-t12 .player-cyan-ui {
+        color: #00ffcc !important;
+        border-color: rgba(0, 255, 204, 0.4) !important;
+    }
+    .theme-night-t12 .player-cyan-ui:hover {
+        background-color: rgba(0, 255, 204, 0.15) !important;
+        box-shadow: 0 0 15px rgba(0, 255, 204, 0.3) !important;
+        color: #00ffcc !important;
+    }
+    .theme-night-t12 .player-cyan-ui::placeholder {
+        color: rgba(0, 255, 204, 0.4) !important;
+    }
+    /* === 4.5 夜晚 Tier 2：私立特需病房 (苍白无菌/刺眼鲜红调) === */
+    .theme-night-hospital { 
+        background-color: #f0f4f8; /* 冰冷的苍白色，像医院刚消过毒的墙壁 */
+        color: #1e293b; /* 深灰蓝色字体，保证在白底上极其冷酷清晰 */
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-image: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.9) 0%, rgba(203, 213, 225, 0.4) 100%); /* 模拟头顶惨白刺眼的手术灯/白炽灯 */
+    }
+    .theme-night-hospital .border-current { border-color: #94a3b8; } /* 医疗器械般的冷灰色边框 */
+    
+    /* 所有的交互悬停，都变成刺眼的警报红，极具压迫感 */
+    .theme-night-hospital .hover\:bg-current:hover { 
+        background-color: #dc2626 !important; 
+        box-shadow: 0 0 15px rgba(220, 38, 38, 0.4); 
+        color: #ffffff !important; 
+        border-color: #dc2626 !important; 
+    }
+    .theme-night-hospital .hover\:text-black:hover { color: #ffffff !important; }
+    
+    /* 特殊文字颜色覆写，适应白底体系 */
+    .theme-night-hospital .text-green-400 { color: #059669; font-weight: bold; } /* 绿字加深，像心电图的平稳跳动 */
+    .theme-night-hospital .text-red-400 { color: #dc2626; font-weight: bold; text-shadow: 0 0 5px rgba(220, 38, 38, 0.2); } /* 鲜血的刺眼红 */
+    .theme-night-hospital .text-cyan-300 { color: #dc2626; } /* 发信人提示颜色改为红色 */
+    .theme-night-hospital .text-purple-300 { color: #b91c1c; font-weight: bold; } /* 记忆横幅的文字改为深红血色 */
+    .theme-night-hospital .text-yellow-400 { color: #d97706; font-weight: bold; } /* 金钱颜色加深，在白底上更清晰 */
+    .theme-night-hospital .text-pink-400 { color: #e11d48; } /* 治愈度数字变为医学红 */
+
+    /* 聊天气泡与系统提示框覆写 */
+    .theme-night-hospital .bg-gray-800 { 
+        background-color: #e2e8f0 !important; 
+        border-color: #cbd5e1; 
+        color: #334155; 
+    } /* 淼淼的话变成浅灰底黑字，显得虚弱苍白 */
+    .theme-night-hospital .bg-purple-900\/20 { 
+        background-color: rgba(220, 38, 38, 0.05); 
+        border-color: rgba(220, 38, 38, 0.2); 
+    } /* 顶部记忆侦测横幅变成极其淡的血红色 */
+
+    /* 玩家选项按钮覆写 */
+    .theme-night-hospital .player-cyan-ui {
+        color: #334155 !important;
+        border-color: #94a3b8 !important;
+        background-color: #ffffff;
+    }
+    .theme-night-hospital .player-cyan-ui:hover {
+        background-color: #fef2f2 !important; /* 悬停时泛起淡淡的血色 */
+        box-shadow: 0 0 10px rgba(220, 38, 38, 0.15) !important;
+        color: #dc2626 !important;
+        border-color: #dc2626 !important;
+    }
+    .theme-night-hospital .player-cyan-ui::placeholder {
+        color: #94a3b8 !important;
+    }
+    /* === 5. 夜晚 Tier 3：温馨公寓 (少女粉白风) === */
+    .theme-night-t3 { 
+        background-color: #fdf5f7; /* 极淡的柔和粉白底色 */
+        color: #6b4c5a; /* 深豆沙粉紫，保证在白底上的阅读清晰度 */
+        font-family: 'Georgia', serif;
+        background-image: radial-gradient(circle at 50% 0%, rgba(255, 182, 193, 0.3) 0%, transparent 80%);
+    }
+    .theme-night-t3 .border-current { border-color: #f4a6b7; } /* 樱花粉边框 */
+    .theme-night-t3 .hover\:bg-current:hover { background-color: #f4a6b7 !important; box-shadow: 0 0 15px rgba(244, 166, 183, 0.4); color: #fff !important; }
+    .theme-night-t3 .hover\:text-black:hover { color: #fff !important; }
+    .theme-night-t3 .bg-current { background-color: #f4a6b7; }
+        
+    /* 针对粉白浅色底的特殊组件反转适配 */
+    .theme-night-t3 .bg-gray-800 { background-color: #fce8ec !important; border-color: #f4a6b7; color: #6b4c5a; } /* 玩家发出的聊天气泡变为浅粉 */
+    .theme-night-t3 .bg-purple-900\/20 { background-color: rgba(244, 166, 183, 0.15); border-color: #f4a6b7; } /* 顶部记忆侦测横幅变淡粉色 */
+    .theme-night-t3 .text-purple-300 { color: #d65c7a; } /* 记忆横幅的文字变成深粉 */
+    .theme-night-t3 .text-pink-400 { color: #d65c7a; } /* 治愈度数字加深，防止看不清 */
+    .theme-night-t3 .text-green-500 { color: #52a072; } /* 绿色心力提示适应浅色底 */
+    .theme-night-t3 .text-red-500 { color: #e05e5e; } /* 红色心力提示适应浅色底 */
+    /* 强制像素画不模糊，保留锐利的边缘 */
+    .pixel-art {
+        image-rendering: pixelated;
+        image-rendering: -moz-crisp-edges;
+        image-rendering: crisp-edges;
+    }
+    /* === 6. 梦魇战斗 (猩红炼狱风) === */
+    .theme-nightmare { 
+        background-color: #1a0505; color: #ff3333; 
+        font-family: 'Courier New', Courier, monospace;
+        background-image: radial-gradient(circle at 50% 50%, rgba(255, 0, 0, 0.1) 0%, transparent 80%);
+    }
+    .theme-nightmare .border-current { border-color: #8b0000; }
+    .theme-nightmare .hover\:bg-current:hover { background-color: #8b0000 !important; color: #fff !important; }
+    .bg_blood_red { background-color: #3e0808 !important; border: 1px solid #ff3333; }
+    /* === 7. 末日倒计时 (最后三天血色压迫感) === */
+    .theme-night-doomsday { 
+        background-color: #050000; /* 吞噬一切的漆黑，隐隐透着血色 */
+        color: #ff4d4d; /* 刺眼的血红 */
+        font-family: 'Georgia', serif;
+        background-image: radial-gradient(circle at 50% 0%, rgba(220, 38, 38, 0.15) 0%, transparent 80%);
+        animation: doom-pulse 4s infinite alternate; /* 模拟仿佛呼吸般的背景心跳 */
+    }
+    @keyframes doom-pulse {
+        0% { background-color: #050000; }
+        100% { background-color: #1a0000; }
+    }
+    .theme-night-doomsday .border-current { border-color: #8b0000; } 
+    .theme-night-doomsday .hover\:bg-current:hover { background-color: #8b0000 !important; color: #ffffff !important; box-shadow: 0 0 20px rgba(220, 38, 38, 0.8); }
+    .theme-night-doomsday .hover\:text-black:hover { color: #ffffff !important; }
+    
+    .theme-night-doomsday .text-green-400 { color: #ff4d4d; } /* 所有的希望之绿，全部被染成血色 */
+    .theme-night-doomsday .text-yellow-400 { color: #ff9999; }
+    .theme-night-doomsday .text-pink-400 { color: #ff0000; font-weight: bold; text-shadow: 0 0 8px red; }
+    
+    .theme-night-doomsday .bg-gray-800 { background-color: rgba(139, 0, 0, 0.15) !important; border-color: #8b0000; color: #ffcccc; } 
+    .theme-night-doomsday .player-cyan-ui {
+        color: #ff6666 !important;
+        border-color: #8b0000 !important;
+        background-color: #1a0000;
+    }
+    .theme-night-doomsday .player-cyan-ui:hover {
+        background-color: #3e0000 !important;
+        box-shadow: 0 0 15px rgba(220, 38, 38, 0.5) !important;
+        color: #ffffff !important;
+        border-color: #ff0000 !important;
+    }
+    </style>
+</head>
+<body class="bg-gray-900 m-0 p-0">
+
+<div id="app" v-cloak>
+    <div v-if="toastMsg" class="fixed top-10 left-1/2 -translate-x-1/2 z-[999999] px-6 py-3 border border-current bg-black/90 shadow-[0_0_20px_rgba(0,0,0,0.8)] backdrop-blur-md transition-all font-mono text-center min-w-[250px]" :class="toastColor">
+            >> {{ toastMsg }}
+    </div>
+    <div :class="['mobile-container', currentTheme, 'flex', 'flex-col', 'p-6']">
+        
+        <audio ref="bgmPlayer" loop></audio>
+
+        <div class="scanlines" v-if="!['cover', 'tutorial_view'].includes(currentScreen)"></div>
+        <div v-if="gameState && gameState.doomsday_active && !['cover', 'auth', 'main_menu', 'tutorial_view', 'combat_view'].includes(currentScreen)" 
+             class="absolute top-0 left-0 w-full text-center py-1.5 bg-black/95 border-b-2 shadow-[0_0_20px_rgba(220,38,38,0.5)] z-[45]"
+             :class="{'border-red-600 animate-pulse text-red-500': gameState.doomsday_days_left <= 3, 'border-red-900 text-red-400': gameState.doomsday_days_left > 3}">
+            <span class="font-bold tracking-widest text-xs font-mono drop-shadow-[0_0_5px_rgba(255,0,0,0.8)]">
+                距离终局之战还剩: <span class="text-xl mx-1 font-black">{{ gameState.doomsday_days_left }}</span> 天
+            </span>
+        </div>
+        <div v-if="['cover', 'auth', 'main_menu'].includes(currentScreen)" 
+            class="absolute inset-0 z-0 transition-all duration-1000"
+            style="background-image: url('/static/assets/bg_cover.jpg'); background-size: cover; background-position: center; background-repeat: no-repeat;"
+            :class="currentScreen === 'cover' ? 'opacity-100' : 'opacity-20 blur-sm'">
+        </div>
+        <div v-if="currentScreen === 'cover'" class="flex-1 flex flex-col justify-center items-center h-full relative z-10">
+            <div class="text-center mb-24">
+                <h1 class="text-7xl font-black mb-4 neon-text tracking-widest uppercase">神 陨</h1>
+                <p class="text-3xl tracking-[0.5em] neon-text-pink animate-pulse-glow font-game mt-2">深渊私语</p>
+            </div>
+            
+            <div class="mt-12">
+                <button @click="currentScreen = 'auth'" class="text-2xl font-game tracking-widest text-[#00ffcc] hover:text-white transition-colors animate-pulse focus:outline-none">
+                    [ 点击进入游戏 ]
+                </button>
+            </div>
+        </div>
+
+        <div v-if="currentScreen === 'auth'" class="flex-1 flex flex-col justify-center items-center h-full px-8 relative z-10">
+            <div class="text-center mb-12">
+                <h1 class="text-5xl font-black mb-2 neon-text tracking-widest uppercase">神 陨</h1>
+                <p class="text-xl tracking-[0.3em] neon-text-pink animate-pulse-glow font-game mt-2">深渊私语 v2.2</p>
+                <div class="w-full h-px bg-gradient-to-r from-transparent via-[#00ffcc] to-transparent mt-4 opacity-50"></div>
+            </div>
+            
+            <div class="w-full space-y-6 backdrop-blur-sm bg-black/30 p-6 rounded-lg border border-current shadow-[0_0_20px_rgba(0,255,204,0.05)]">
+                <div class="relative">
+                    <span class="absolute left-0 top-3 text-xs opacity-50 text-[#00ffcc]">USER_ID //</span>
+                    <input v-model="email" type="email" placeholder="输入终端邮箱" class="w-full py-3 pl-20 pr-4 bg-transparent border-b border-current outline-none text-right font-mono transition-colors focus:border-[#00ffcc] focus:shadow-[0_1px_5px_rgba(0,255,204,0.3)]">
+                </div>
+                <div class="relative mb-2">
+                    <span class="absolute left-0 top-3 text-xs opacity-50 text-[#00ffcc]">KEY_CODE //</span>
+                    <input v-model="password" type="password" placeholder="输入访问密钥" class="w-full py-3 pl-20 pr-4 bg-transparent border-b border-current outline-none text-right font-mono transition-colors focus:border-[#00ffcc] focus:shadow-[0_1px_5px_rgba(0,255,204,0.3)]">
+                </div>
+                
+                <div class="pt-4 space-y-4">
+                    <button @click="login" class="w-full py-4 border border-current text-current font-bold tracking-widest hover:bg-current hover:text-black transition-all shadow-[0_0_15px_rgba(0,255,204,0.2)]">                        
+                        <span v-if="isLoading">加载中...</span>
+                        <span v-else>登录账号</span>
+                    </button>
+                    <button @click="register" class="w-full py-3 border border-current text-xs tracking-wider opacity-60 hover:opacity-100 hover:bg-current hover:text-black transition-all">
+                        <span v-if="isLoading">加载中...</span>
+                        <span v-else>注册账号</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div v-if="currentScreen === 'main_menu'" class="flex-1 flex flex-col pt-12 px-6 relative z-10">
+            <div class="flex justify-between items-end mb-6 border-b border-current pb-2">
+                <h2 class="text-2xl font-bold neon-text">中阴界</h2>
+                <span class="text-xs opacity-50 animate-pulse">状态：在线</span>
+            </div>
+
+            <div class="border border-current p-5 mb-10 bg-black/40 relative">
+                <div class="absolute top-0 left-0 w-2 h-2 border-t border-l border-[#00ffcc]"></div>
+                <div class="absolute bottom-0 right-0 w-2 h-2 border-b border-r border-[#00ffcc]"></div>
+                
+                <p class="text-xs opacity-60 mb-1">当前用户:</p>
+                <p class="text-lg mb-4 font-bold truncate">{{ email }}</p>
+                
+                <p class="text-xs opacity-60 mb-1">剩余额度[提额请+v:toxicpotion]:</p>
+                <p class="text-2xl neon-text-pink font-bold">{{ balance_pts }}</p>
+            </div>
+            
+            <div class="space-y-4">
+                <button @click="startGame(true)" class="w-full group relative py-5 text-left px-6 border border-current hover:bg-current hover:text-black transition-all overflow-hidden">
+                    <span class="absolute right-4 opacity-0 group-hover:opacity-100 transition-opacity">>></span>
+                    <span v-if="isLoading" class="animate-pulse">加载中...</span>
+                    <span v-else class="font-bold tracking-wider">开启新轮回 (将覆盖存档)</span>
+                </button>
+                <button @click="startGame(false)" class="w-full group relative py-5 text-left px-6 border border-current hover:bg-current hover:text-black transition-all overflow-hidden">
+                    <span class="absolute right-4 opacity-0 group-hover:opacity-100 transition-opacity">>></span>
+                    <span v-if="isLoading" class="animate-pulse">加载中...</span>
+                    <span v-else class="font-bold tracking-wider">潜入旧日回忆</span>
+                </button>
+                
+                <div v-if="loadGameError" class="text-center text-xs text-red-500 font-bold mt-2 animate-pulse">
+                    ⚠️ {{ 无存档 }}
+                </div>
+            </div>
+
+            <button @click="logout" class="mt-auto mb-8 w-full py-4 text-center border-t border-dashed border-current opacity-50 hover:opacity-100 transition-opacity text-sm">
+                🔌 登出账号
+            </button>
+        </div>
+
+        <div v-if="currentScreen === 'victory_view'" class="flex-1 flex flex-col justify-center items-center h-full p-6 text-center animate-fade-in bg-[#fdfbf7] relative overflow-hidden">
+            <div class="absolute inset-0 bg-[radial-gradient(circle,rgba(255,215,0,0.1)_0%,transparent_70%)] animate-pulse"></div>
+            
+            <h1 class="text-5xl font-bold text-yellow-500 mb-8 drop-shadow-[0_0_20px_rgba(255,215,0,0.8)] tracking-widest relative z-10">THE PLEROMA</h1>
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 relative z-10">你已打破受缚的轮回</h2>
+            <p class="text-lg text-gray-600 mb-16 leading-loose max-w-md relative z-10">
+                铁幕苍穹如门般打开，珍珠重绽光华。<br>
+                在丰饶的永恒里，你们再也不会分开。
+            </p>
+            
+            <button @click="currentScreen = 'main_menu'; gameState = null;" class="px-10 py-4 bg-yellow-50 border border-yellow-400 text-yellow-600 font-bold text-lg hover:bg-yellow-400 hover:text-white transition-all shadow-[0_0_15px_rgba(255,215,0,0.5)] relative z-10">
+                返回主世界
+            </button>
+        </div>
+
+        <div v-if="currentScreen === 'defeat_view'" class="flex-1 flex flex-col justify-center items-center h-full p-6 text-center animate-fade-in bg-black relative overflow-hidden">
+            <div class="absolute inset-0 bg-[radial-gradient(circle,rgba(220,38,38,0.1)_0%,transparent_70%)] animate-pulse"></div>
+            
+            <h1 class="text-5xl font-bold text-red-600 mb-8 drop-shadow-[0_0_20px_rgba(220,38,38,0.8)] tracking-widest relative z-10">CYCLE FAILED</h1>
+            <h2 class="text-2xl font-bold text-gray-300 mb-6 relative z-10">羁绊未曾屈服，但血肉已被碾碎。</h2>
+            <p class="text-lg text-gray-500 mb-16 leading-loose max-w-md relative z-10">
+                恶魔的巨镰斩断了光翼，浊世的轮回再次开启。<br>
+                但在深渊深处，两颗微小的明点仍在固执地向彼此靠拢……
+            </p>
+            
+            <button @click="location.reload()" class="px-10 py-4 bg-gray-900 border border-red-900 text-red-500 font-bold text-lg hover:bg-red-900 hover:text-white transition-all shadow-[0_0_15px_rgba(220,38,38,0.3)] relative z-10">
+                在黑暗中重聚 (继续)
+            </button>
+        </div>
+
+        <div v-if="currentScreen === 'day_hub' && gameState" class="flex-1 flex flex-col h-full pt-8">
+            
+           <div class="border-b-2 border-current pb-4 mb-4 font-mono">
+                <div class="flex justify-between items-end mb-3 whitespace-nowrap">
+                    <span class="text-xl font-bold font-game tracking-widest shrink-0">
+                        ☀️ DAY {{ gameState.day }}
+                        <span class="text-sm font-mono bg-black/60 px-2 py-0.5 ml-2 text-[#00ffcc]">
+                            {{ formattedTime }}
+                        </span>
+                    </span>
+                    
+                    <div class="flex-1 text-right pr-3">
+                        <span class="text-sm text-yellow-400 font-bold">Lv.{{ gameState.level }}</span>
+                        <span class="opacity-50 text-xs font-mono ml-1 mr-2">EXP: {{ gameState.xp }}/{{ gameState.next_level_xp }}</span>
+                        <span class="text-white-400 text-xs font-mono font-bold">人品: {{ gameState.karma }}</span>
+                    </div>
+                    
+                    <span class="text-base text-yellow-400 font-bold shrink-0">¥{{ gameState.money }}</span>
+                </div>
+                
+                <div class="space-y-2 mb-3">
+                    <div class="flex items-center text-xs">
+                        <span class="w-12">🍔饥饿</span>
+                        <div class="flex-1 h-2 bg-gray-800 mx-2 relative">
+                            <div class="h-full bg-orange-500 transition-all duration-500" :style="{ width: (gameState.hunger / gameState.max_hunger * 100) + '%' }"></div>
+                        </div>
+                        <span class="w-12 text-right">{{ gameState.hunger }}/{{ gameState.max_hunger }}</span>
+                    </div>
+                    <div class="flex items-center text-xs">
+                        <span class="w-12 text-red-400">🩸心力</span>
+                        <div class="flex-1 h-2 bg-gray-800 mx-2 relative">
+                            <div class="h-full bg-red-500 transition-all duration-500" :style="{ width: (gameState.energy / gameState.max_energy * 100) + '%' }"></div>
+                        </div>
+                        <span class="w-12 text-right text-red-400">{{ gameState.energy }}/{{ gameState.max_energy }}</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-4 gap-2 text-center text-xs mt-2 p-2 bg-black/30 border border-current/30 relative">
+                    <button @click="showStatsInfo = true" class="absolute -top-2 -right-2 text-[10px] text-yellow-400 bg-black border border-yellow-400 rounded-full w-4 h-4 flex items-center justify-center z-20">?</button>
+                    <button v-if="gameState.buffs && Object.keys(gameState.buffs).length > 0" 
+                            @click="showBuffsModal = true" 
+                            class="absolute -top-1.5 -left-1.5 w-3 h-3 rounded-full bg-[#00ffcc] cursor-pointer z-[100]">
+                    </button>
+                    <button v-if="gameState.wounds && gameState.wounds.length > 0" 
+                            @click="showWoundsModal = true" 
+                            class="absolute -bottom-2 -left-2 text-[10px] text-red-500 border border-red-500 rounded-full flex items-center justify-center z-20 cursor-pointer transition-all duration-300"
+                            :class="gameState.wounds.length >= 8 ? 'w-6 h-6 animate-pulse bg-red-900 shadow-[0_0_20px_rgba(255,0,0,0.9)] scale-110' : 'w-5 h-5 bg-black shadow-[0_0_10px_rgba(239,68,68,0.5)]'">
+                        🩸
+                    </button>
+                    
+                    <div>
+                        <span class="opacity-60 block">S 体魄</span>
+                        <span class="font-bold transition-colors" 
+                              :class="Number(gameState.eff_stats.health) < Number(gameState.stats.health) ? 'text-red-400' : (Number(gameState.eff_stats.health) > Number(gameState.stats.health) ? 'text-green-400' : '')">
+                            {{ gameState.eff_stats.health }}
+                        </span>
+                    </div>
+                    <div>
+                        <span class="opacity-60 block">N 直觉</span>
+                        <span class="font-bold transition-colors" 
+                              :class="Number(gameState.eff_stats.intuition) < Number(gameState.stats.intuition) ? 'text-red-400' : (Number(gameState.eff_stats.intuition) > Number(gameState.stats.intuition) ? 'text-green-400' : '')">
+                            {{ gameState.eff_stats.intuition }}
+                        </span>
+                    </div>
+                    <div>
+                        <span class="opacity-60 block">F 情商</span>
+                        <span class="font-bold transition-colors" 
+                              :class="Number(gameState.eff_stats.eq) < Number(gameState.stats.eq) ? 'text-red-400' : (Number(gameState.eff_stats.eq) > Number(gameState.stats.eq) ? 'text-green-400' : '')">
+                            {{ gameState.eff_stats.eq }}
+                        </span>
+                    </div>
+                    <div>
+                        <span class="opacity-60 block">T 智商</span>
+                        <span class="font-bold transition-colors" 
+                              :class="Number(gameState.eff_stats.iq) < Number(gameState.stats.iq) ? 'text-red-400' : (Number(gameState.eff_stats.iq) > Number(gameState.stats.iq) ? 'text-green-400' : '')">
+                            {{ gameState.eff_stats.iq }}
+                        </span>
+                    </div>
+                </div>
+                
+                
+                <div v-if="gameState.stat_points > 0" class="mt-3 p-2 border border-green-500 bg-green-900/20 shadow-[0_0_10px_rgba(34,197,94,0.2)]">
+                    <div class="text-center text-xs text-green-400 mb-2 font-bold animate-pulse">
+                        ✨ 能力提升! 你有 {{ gameState.stat_points }} 个属性点可分配
+                    </div>
+                    <div class="grid grid-cols-4 gap-2">
+                        <button @click="upgradeStat('health')" class="p-1.5 border border-green-500 hover:bg-green-500 hover:text-black text-xs font-bold transition-colors">+ S 健康</button>
+                        <button @click="upgradeStat('intuition')" class="p-1.5 border border-green-500 hover:bg-green-500 hover:text-black text-xs font-bold transition-colors">+ N 直觉</button>
+                        <button @click="upgradeStat('eq')" class="p-1.5 border border-green-500 hover:bg-green-500 hover:text-black text-xs font-bold transition-colors">+ F 情商</button>
+                        <button @click="upgradeStat('iq')" class="p-1.5 border border-green-500 hover:bg-green-500 hover:text-black text-xs font-bold transition-colors">+ T 智商</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-8 opacity-90 leading-loose text-lg z-10 font-bold">
+                <p>破败的城中村巷道里弥漫着发霉的潮气，灰蒙蒙的天空仿佛永远透不进阳光。生存的重压像冰冷的水泥，死死压在你的脊骨上。</p>
+            </div>
+
+            <div class="flex-1 w-full flex items-end justify-start pl-2 pb-4 z-30 pointer-events-none">
+                <img :src="maleSprite" alt="" 
+                     class="h-56 w-56 object-contain pixel-art transition-all duration-300">
+            </div>
+
+            <div class="mt-auto space-y-4">
+                <button @click="fetchWorkList" class="w-full py-4 px-4 border border-current flex justify-between items-center hover:bg-current hover:text-black transition-colors shadow-[0_0_15px_rgba(0,255,204,0.1)]">
+                    <span class="font-bold tracking-wider">🚶 喧闹的十字街头 (寻找生计)</span>
+                    <span class="animate-pulse">→</span>
+                </button>
+                
+                <div class="grid grid-cols-2 gap-2 mb-2">
+                    <button @click="fetchGiftShop" class="w-full py-4 px-2 border border-current text-sm flex justify-center items-center hover:bg-current hover:text-black transition-colors">
+                        🎁 礼品店
+                    </button>
+                    <button @click="fetchMysteryShop" class="w-full py-4 px-2 border border-current text-sm flex justify-center items-center hover:bg-current transition-colors shadow-[0_0_10px_rgba(168,85,247,0.2)]">
+                        👁️ 街巷尽头
+                    </button>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-2 mb-2">
+                    <button @click="fetchRestaurant" class="w-full py-4 px-2 border border-current text-sm flex justify-center items-center hover:bg-current hover:text-black transition-colors">
+                        🍔 餐饮店
+                    </button>
+                    <button @click="openBackpack" class="w-full py-4 px-2 border border-current text-sm flex justify-center items-center hover:bg-current hover:text-black transition-colors">
+                        🎒 打开背包
+                    </button>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-2">
+                    <button @click="fetchPharmacy" class="w-full py-4 px-2 border border-current text-sm flex justify-center items-center hover:bg-current hover:text-black transition-colors font-bold">
+                        💊 药品店
+                    </button>
+                    <button @click="goToNight" class="w-full py-4 px-2 border border-current opacity-60 flex justify-center items-center hover:opacity-100 transition-opacity text-sm font-bold">
+                        🌙 结束白天
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div v-if="currentScreen === 'gift_shop_view'" class="flex-1 flex flex-col pt-4 overflow-y-hidden">
+            <div class="mb-4">
+                <h2 class="text-xl font-bold border-b border-current pb-2">🎁 街角礼品店</h2>
+                <p class="text-xs opacity-70 mt-2 leading-relaxed">一家普通的街角小店，售卖一些廉价的零碎物件。老板是一个昏昏欲睡的中年人，连眼皮都懒得抬一下。</p>
+                <p class="text-sm text-yellow-400 mt-2 font-bold">💰 你的存款: ¥{{ gameState.money }}</p>
+            </div>
+
+            <div class="flex border border-current mb-4">
+                <button @click="shopTab = 'shelf'" :class="shopTab === 'shelf' ? 'bg-current text-black' : ''" class="flex-1 py-2 text-sm font-bold transition-colors">礼品架</button>
+                <button @click="shopTab = 'inventory'" :class="shopTab === 'inventory' ? 'bg-current text-black' : ''" class="flex-1 py-2 text-sm font-bold transition-colors">我的背包</button>
+            </div>
+
+            <div v-if="shopTab === 'shelf'" ref="pharmacyShelfPanel" class="flex-1 overflow-y-auto space-y-3 pb-4 pr-1">
+                <div v-for="(item, idx) in shopShelf" :key="idx">
+                    <div v-if="item === null" class="w-full p-3 border border-gray-700 text-gray-600 text-center text-sm border-dashed">
+                        🈳 [已售罄]
+                    </div>
+                    <button v-else @click="buyItem(idx, 'gift')" class="w-full p-3 border border-current text-left hover:bg-current hover:text-black transition-colors group">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-sm">📦 {{ item.name }}</span>
+                            <span class="text-yellow-500 group-hover:text-black">¥{{ item.price }}</span>
+                        </div>
+                        <div class="text-xs opacity-70 mt-1">{{ item.desc }}</div>
+                    </button>
+                </div>
+                <button @click="refreshShop" class="w-full py-4 mt-2 border border-current flex justify-center items-center opacity-80 hover:opacity-100 font-bold">
+                    🔄 花费 ¥50 让老板补货
+                </button>
+            </div>
+
+            <div v-if="shopTab === 'inventory'" class="flex-1 overflow-y-auto space-y-3 pb-4 pr-1">
+                <div v-if="inventoryDetails.length === 0" class="text-center text-sm opacity-50 mt-10">里面空空如也。</div>
+                <div v-for="(item, idx) in inventoryDetails" :key="idx" class="w-full p-3 border border-current text-left flex justify-between items-center bg-black/30">
+                    <div>
+                        <span class="font-bold text-sm">{{ item.type === 'food' ? '🍔' : (item.type === 'medicine' ? '💊' : (item.type === 'buff_medicine' ? '💉' : (item.type === 'clue' ? '🔍' : '🎁'))) }} {{ item.name }}</span>
+                        <div class="text-xs opacity-70 mt-1">{{ item.desc }}</div>
+                    </div>
+                    <div class="flex shrink-0">
+                        <button v-if="item.type === 'food'" @click="useFoodDay(item.key)" class="ml-4 px-4 py-2 bg-orange-600 text-white font-bold hover:bg-orange-500 transition-colors text-xs">食用</button>
+                        <button v-if="item.type === 'medicine'" @click="useMedicineDay(item.key)" class="ml-4 px-4 py-2 bg-blue-600 text-white font-bold hover:bg-blue-500 transition-colors text-xs">服用</button>
+                        </div>
+                </div>
+            </div>
+
+            <button @click="currentScreen = 'day_hub'" class="mt-auto py-4 border-t border-current text-center opacity-80 hover:opacity-100 flex-shrink-0">
+                🚪 离开礼品店
+            </button>
+        </div>
+
+        <div v-if="currentScreen === 'pharmacy_view'" class="flex-1 flex flex-col pt-4 overflow-hidden">
+            <div class="mb-4">
+                <h2 class="text-xl font-bold border-b border-blue-500 text-blue-400 pb-2">💊 药品店</h2>
+                <p v-if="!(gameState && gameState.pharmacy_hidden_unlocked)" class="text-xs opacity-70 mt-2 leading-relaxed text-blue-200">药房里是消毒水和塑封纸盒的味道。药师抬眼看了你一下，示意你按货架选购。</p>
+                <p v-else class="text-xs opacity-70 mt-2 leading-relaxed text-blue-200">药师看到你后语气明显客气了许多：『*总，常规柜台和内部货单都准备好了，今天还是按老方案配吗？』</p>
+                <p class="text-sm text-yellow-400 mt-2 font-bold">💰 你的存款: ¥{{ gameState.money }}</p>
+            </div>
+
+            <div class="flex border border-blue-500 mb-4 shrink-0">
+                <button @click="shopTab = 'shelf'" :class="shopTab === 'shelf' ? 'bg-blue-600 text-white' : 'text-blue-400'" class="flex-1 py-2 text-sm font-bold transition-colors">处方药物</button>
+                <button @click="shopTab = 'inventory'" :class="shopTab === 'inventory' ? 'bg-blue-600 text-white' : 'text-blue-400'" class="flex-1 py-2 text-sm font-bold transition-colors">我的背包</button>
+            </div>
+
+            <div v-if="shopTab === 'shelf'" class="flex-1 overflow-y-auto space-y-3 pb-4 pr-1">
+                <button v-for="med in pharmacyMenu" :key="med.id" @click="buyMedicine(med.id)" 
+                        class="w-full p-3 border border-blue-500 text-left hover:bg-blue-900/50 transition-colors group bg-black/50 shadow-[0_0_10px_rgba(59,130,246,0.1)] block cursor-pointer">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-bold text-sm text-blue-300 group-hover:text-white transition-colors">{{ med.type === 'buff_medicine' ? '💉' : '💊' }} {{ med.name }}</span>
+                        <span class="px-3 py-1 border border-blue-400 text-blue-400 group-hover:bg-blue-400 group-hover:text-white font-bold text-xs transition-colors">
+                            ¥{{ med.price }}
+                        </span>
+                    </div>
+                    <div class="text-xs opacity-70 mt-1 text-blue-200">{{ med.desc }}</div>
+                    <div v-if="med.type === 'buff_medicine'" class="text-[10px] text-purple-400 mt-2 font-bold">
+                        ☣️ 
+                        <span v-if="med.stat === 'health'">S体魄 +{{ med.buff_value }}</span>
+                        <span v-else-if="med.stat === 'intuition'">N直觉 +{{ med.buff_value }}</span>
+                        <span v-else-if="med.stat === 'eq'">F情商 +{{ med.buff_value }}</span>
+                        <span v-else-if="med.stat === 'iq'">T智商 +{{ med.buff_value }}</span>
+                        <span v-else-if="med.stat === 'energy_cost'">打工心力消耗 -{{ med.buff_value }}</span>
+                        (持续1天) | 
+                        成瘾度: 
+                        <span :class="(gameState.addictions && gameState.addictions[med.id] > 50) ? 'text-red-500 text-xs' : 'text-purple-400'">
+                            {{ gameState.addictions && gameState.addictions[med.id] ? gameState.addictions[med.id] : 0 }}
+                        </span>
+                    </div>
+                    <div v-else class="text-[10px] text-green-400 mt-2">
+                        ✚ 治疗【{{ med.stat === 'health' ? '体魄' : (med.stat === 'intuition' ? '直觉' : (med.stat === 'eq' ? '情商' : '智商')) }}】对应的随机伤口: {{ med.heal_amount }}点
+                    </div>
+                </button>
+                <div class="pt-3">
+                    <button @click="askHiddenMedicine" :disabled="isLoading"
+                            class="w-full p-3 border border-blue-500/70 text-blue-300 hover:bg-blue-900/40 transition-colors text-sm font-bold disabled:opacity-50">
+                        【问问还有没有别的药】
+                    </button>
+                    <p v-if="pharmacyAskReply" class="text-xs leading-relaxed mt-2 text-blue-200 whitespace-pre-line">
+                        {{ pharmacyAskReply }}
+                    </p>
+                </div>
+            </div>
+
+            <div v-if="shopTab === 'inventory'" class="flex-1 overflow-y-auto space-y-3 pb-4 pr-1">
+                <div v-if="inventoryDetails.length === 0" class="text-center text-sm opacity-50 mt-10 text-blue-200">没有物品。</div>
+                <div v-for="(item, idx) in inventoryDetails" :key="idx" class="w-full p-3 border border-blue-500/50 text-left bg-black/30 flex justify-between items-center">
+                    <div>
+                        <span class="font-bold text-sm text-blue-300">{{ item.type === 'food' ? '🍔' : (item.type === 'medicine' ? '💊' : (item.type === 'buff_medicine' ? '💉' : (item.type === 'clue' ? '🔍' : '🎁'))) }} {{ item.name }}</span>
+                        <div class="text-xs opacity-70 mt-1 text-blue-200">{{ item.desc }}</div>
+                    </div>
+                    <div class="flex shrink-0">
+                        <button v-if="item.type === 'food'" @click="useFoodDay(item.key)" class="ml-4 px-4 py-2 bg-orange-600 text-white font-bold hover:bg-orange-500 transition-colors text-xs">食用</button>
+                        <button v-if="item.type === 'medicine'" @click="useMedicineDay(item.key)" class="ml-4 px-4 py-2 bg-blue-600 text-white font-bold hover:bg-blue-500 transition-colors text-xs">服用</button>
+                        </div>
+                </div>
+            </div>
+
+            <button @click="currentScreen = 'day_hub'" class="mt-auto py-4 border-t border-blue-500/50 text-center opacity-80 hover:opacity-100 flex-shrink-0 text-blue-400 font-bold">
+                🚪 离开药品店
+            </button>
+        </div>
+
+
+        <div v-if="currentScreen === 'mystery_shop_view'" class="flex-1 flex flex-col pt-4 overflow-y-hidden">
+            
+            <div v-if="isMysteryLocked" class="flex-1 flex flex-col justify-center items-center text-center">
+                <span class="text-6xl mb-6">🧱</span>
+                <h2 class="text-xl font-bold text-purple-500 mb-4 tracking-widest">死 胡 同</h2>
+                <div class="text-sm opacity-70 leading-relaxed px-4 space-y-4">
+                    <p>你误入都市深处一条不起眼的小巷。越往里走，空气越冷，墙面像在呼吸。</p>
+                    <p>你看见了与梦里极其相似的扭曲影子朝你扑来，却在恍惚中被逼回了来路。</p>
+                    <p class="text-xs text-purple-400 animate-pulse mt-8">
+                        （未来这里会接入战斗判定：击败幻象并找到出路，才能抵达木门。）
+                    </p>
+                </div>
+                <button @click="currentScreen = 'day_hub'" class="mt-12 py-3 px-8 border border-purple-500 text-purple-400 hover:bg-purple-900/50 transition-colors">
+                    返回主街
+                </button>
+            </div>
+
+            <div v-else class="flex-1 flex flex-col overflow-y-hidden">
+                <div class="mb-4">
+                    <h2 class="text-xl font-bold border-b border-purple-500 text-purple-400 pb-2">👁️ 深巷盲区</h2>
+                    <p class="text-xs opacity-70 mt-2 leading-relaxed text-purple-200">你从幻象里闯出一条路后，终于在深巷尽头看见一扇旧木门。门后那道裹在风衣里的庞大身影没有抬头，只点亮了一盏温热的烛灯：『你能走到这里，说明你已经见过它们。』</p>
+                    <p class="text-sm text-yellow-400 mt-2 font-bold">💰 你的存款: ¥{{ gameState.money }}</p>
+                </div>
+
+                <div class="flex border border-purple-500 mb-4 shrink-0">
+                    <button @click="shopTab = 'shelf'" :class="shopTab === 'shelf' ? 'bg-purple-600 text-white' : 'text-purple-400'" class="flex-1 py-2 text-sm font-bold transition-colors">商品架</button>
+                    <button @click="shopTab = 'inventory'" :class="shopTab === 'inventory' ? 'bg-purple-600 text-white' : 'text-purple-400'" class="flex-1 py-2 text-sm font-bold transition-colors">我的背包</button>
+                    <button @click="shopTab = 'chat'" :class="shopTab === 'chat' ? 'bg-purple-600 text-white' : 'text-purple-400'" class="flex-1 py-2 text-sm font-bold transition-colors">隐秘交谈</button>
+                </div>
+
+                <div v-if="shopTab === 'shelf'" class="flex-1 overflow-y-auto space-y-3 pb-4 pr-1">
+                    <div v-if="shopShelf.length === 0" class="text-center text-sm opacity-50 mt-10 text-purple-200">空空如也。</div>
+                    <div v-for="(item, idx) in shopShelf" :key="idx">
+                        <div v-if="item === null" class="w-full p-3 border border-purple-900/50 text-purple-900 text-center text-sm border-dashed">
+                            🈳 [空置]
+                        </div>
+                        <button v-else @click="buyItem(idx, 'mystery')" class="w-full p-3 border border-purple-500 text-left hover:bg-purple-900 hover:text-white transition-colors group bg-black/50 shadow-[0_0_10px_rgba(168,85,247,0.1)]">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-sm text-purple-300">⭐ {{ item.name }}</span>
+                                <span class="text-yellow-500">¥{{ item.price }}</span>
+                            </div>
+                            <div class="text-xs opacity-70 mt-1 text-purple-200">{{ item.desc }}</div>
+                        </button>
+                    </div>
+                </div>
+
+                <div v-if="shopTab === 'inventory'" class="flex-1 overflow-y-auto space-y-3 pb-4 pr-1">
+                <div v-if="inventoryDetails.length === 0" class="text-center text-sm opacity-50 mt-10 text-purple-200">空空如也。</div>
+                <div v-for="(item, idx) in inventoryDetails" :key="idx" class="w-full p-3 border border-purple-500/50 text-left bg-black/30 flex justify-between items-center">
+                    <div>
+                        <span class="font-bold text-sm text-purple-300">{{ item.type === 'food' ? '🍔' : (item.type === 'medicine' ? '💊' : (item.type === 'buff_medicine' ? '💉' : (item.type === 'clue' ? '🔍' : '🎁'))) }} {{ item.name }}</span>
+                        <div class="text-xs opacity-70 mt-1 text-purple-200">{{ item.desc }}</div>
+                    </div>
+                    <div class="flex shrink-0">
+                        <button v-if="item.type === 'food'" @click="useFoodDay(item.key)" class="ml-4 px-4 py-2 bg-orange-600 text-white font-bold hover:bg-orange-500 transition-colors text-xs">食用</button>
+                        <button v-if="item.type === 'medicine'" @click="useMedicineDay(item.key)" class="ml-4 px-4 py-2 bg-blue-600 text-white font-bold hover:bg-blue-500 transition-colors text-xs">服用</button>
+                        <button v-if="item.type === 'buff_medicine'" @click="useMedicineDay(item.key)" class="ml-4 px-4 py-2 bg-purple-600 text-white font-bold hover:bg-purple-500 transition-colors text-xs">注射</button>
+                    </div>
+                </div>
+            </div>
+
+                <div v-if="shopTab === 'chat'" class="flex-1 overflow-y-auto pb-4 pr-1 flex flex-col">
+                    <div class="text-xs text-purple-300 mb-2 flex items-center justify-between">
+                        <span>今日剩余会话次数：{{ mysteryChatRoundsLeft }}</span>
+                        <span
+                            class="px-2 py-1 border text-[10px]"
+                            :class="mysteryChatFinished ? 'border-amber-500 text-amber-300' : 'border-emerald-500 text-emerald-300'"
+                        >
+                            {{ mysteryChatFinished ? '会话已封缄' : '会话进行中' }}
+                        </span>
+                    </div>
+                    <div class="text-xs leading-relaxed text-purple-200/90 border border-purple-700/60 bg-purple-950/20 p-3 mb-3">
+                        深巷尽头的木门后，坐着一道裹在宽大风衣里的庞大身影。你只能偶尔从袖口的黑白毛色、温热的鼻息和柜台上那杯总是刚好不烫的茶里，猜到它比这座城市更古老。
+                    </div>
+                    <div class="flex-1 border border-purple-500/50 bg-black/30 p-4 text-sm leading-relaxed whitespace-pre-wrap overflow-y-auto mb-4 space-y-3">
+                        <div v-if="mysteryChatLogs.length === 0" class="text-purple-200/70">老板沉默地坐在阴影里，等你先开口。</div>
+                        <div v-for="(log, idx) in mysteryChatLogs" :key="idx" class="space-y-2">
+                            <div class="text-purple-200">你：{{ log.user }}</div>
+                            <div class="text-yellow-300">老板：{{ log.reply }}</div>
+                            <div v-if="log.question" class="text-pink-300 border border-pink-800/50 p-2 bg-pink-900/10">【试炼题】{{ log.question }}</div>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <input
+                            v-model="mysteryChatInput"
+                            @keyup.enter="submitShopChat()"
+                            :disabled="isLoading || mysteryChatFinished"
+                            type="text"
+                            placeholder="把你此刻最真实的想法说给它听..."
+                            class="flex-1 p-2 bg-black/50 border border-purple-500 outline-none text-sm text-purple-100"
+                        />
+                        <button
+                            @click="submitShopChat()"
+                            :disabled="isLoading || mysteryChatFinished"
+                            class="px-4 py-2 border border-purple-500 text-purple-300 hover:bg-purple-900/80 disabled:opacity-40"
+                        >
+                            发送
+                        </button>
+                    </div>
+                </div>
+                
+                <button @click="currentScreen = 'day_hub'" class="mt-auto py-4 border-t border-purple-500/50 text-center opacity-80 hover:opacity-100 flex-shrink-0 text-purple-400">
+                    🚪 离开深巷
+                </button>
+            </div>
+        </div>
+        <div v-if="showBuffsModal" class="absolute inset-0 z-[99999] bg-black/90 backdrop-blur-sm flex flex-col justify-center px-6">
+            <div class="border-2 border-green-800 p-6 bg-gray-900/90 shadow-[0_0_30px_rgba(74,222,128,0.2)] text-sm leading-relaxed space-y-4 text-gray-300">
+                <h3 class="text-lg font-bold text-green-500 border-b border-green-800 pb-2 mb-4 tracking-widest">✨ 临时增益</h3>
+                
+                <div v-if="gameState.buffs && Object.keys(gameState.buffs).length > 0" class="space-y-3 max-h-[50vh] overflow-y-auto pr-2">
+                    <div v-for="(buff, stat) in gameState.buffs" :key="stat" class="p-3 border border-green-900/50 bg-black/50">
+                        <div class="font-bold text-green-400 mb-1 text-base">
+                            {{ stat === 'health' ? 'S 体魄' : (stat === 'intuition' ? 'N 直觉' : (stat === 'eq' ? 'F 情商' : (stat === 'iq' ? 'T 理智' : '⚡ 镇痛'))) }} 增强
+                        </div>
+                        <div class="text-lg text-green-300 font-bold mb-3 italic">「{{ buff.name }}」</div>
+                        <div class="text-xs font-bold text-yellow-500 bg-green-900/30 p-1.5 border border-green-900/50 inline-block">
+                            📈 临时增益: {{ stat === 'energy_cost' ? '打工心力消耗 -' : '+' }}{{ buff.value }} 
+                        </div>
+                    </div>
+                </div>
+                
+                <button @click="showBuffsModal = false" class="w-full mt-6 py-4 bg-green-900/50 border border-green-800 text-green-400 font-bold hover:bg-green-800 hover:text-white transition-colors">
+                    返回
+                </button>
+            </div>
+        </div>
+        <div v-if="currentScreen === 'restaurant_view'" class="flex-1 flex flex-col pt-4 overflow-hidden">
+            <div class="mb-4">
+                <h2 class="text-xl font-bold mb-4 border-b border-orange-500 text-orange-400 pb-2">🍔 小餐饮店</h2>
+                <p class="text-sm opacity-80 mb-4">能填饱肚子，但无法填饱空虚的心。比起独自啃食，你更想看着她的笑脸一起吃。</p>
+                <p class="text-sm text-yellow-400 mb-4 font-bold">💰 你的存款: ¥{{ gameState.money }}</p>
+            </div>
+
+            <div class="flex border border-orange-500 mb-4 shrink-0">
+                <button @click="shopTab = 'shelf'" :class="shopTab === 'shelf' ? 'bg-orange-600 text-white' : 'text-orange-400'" class="flex-1 py-2 text-sm font-bold transition-colors">菜单</button>
+                <button @click="shopTab = 'inventory'" :class="shopTab === 'inventory' ? 'bg-orange-600 text-white' : 'text-orange-400'" class="flex-1 py-2 text-sm font-bold transition-colors">餐厅</button>
+            </div>
+
+            <div v-if="shopTab === 'shelf'" class="space-y-4 overflow-y-auto flex-1 pb-4 pr-2">
+                <div v-for="food in restaurantMenu" :key="food.id" class="border border-orange-700/50 bg-orange-900/10 p-4 flex justify-between items-center hover:border-orange-500 transition-colors">
+                    <div>
+                        <div class="font-bold text-orange-400 mb-1">🍔 {{ food.name }}</div>
+                        <div class="text-xs opacity-70 mb-1">{{ food.desc }}</div>
+                        <div class="text-xs text-green-400 font-bold">恢复饥饿: {{ food.hunger_value }} </div>
+                    </div>
+                    <button @click="buyFood(food.id)" class="shrink-0 ml-4 px-4 py-3 border border-orange-500 text-orange-400 hover:bg-orange-500 hover:text-black font-bold transition-colors">
+                        ¥{{ food.price }}
+                    </button>
+                </div>
+            </div>
+
+            <div v-if="shopTab === 'inventory'" class="space-y-4 overflow-y-auto flex-1 pb-4 pr-2">
+                <div v-if="inventoryDetails.length === 0" class="text-center text-sm opacity-50 mt-10 text-orange-200">没有食物。</div>
+                <div v-for="(item, idx) in inventoryDetails" :key="idx" class="border border-orange-500/50 p-4 flex justify-between items-center bg-orange-900/10">
+                    <div>
+                        <div class="font-bold mb-1 text-orange-400">🍔 {{ item.name }}</div>
+                        <div class="text-xs opacity-70">{{ item.desc }}</div>
+                    </div>
+                    <button @click="useFoodDay(item.key)" class="shrink-0 ml-4 px-4 py-2 bg-orange-600 text-white font-bold hover:bg-orange-500 transition-colors text-xs">
+                        食用
+                    </button>
+                </div>
+            </div>
+
+            <button @click="currentScreen = 'day_hub'" class="mt-4 py-4 border-t border-orange-500/50 opacity-80 hover:opacity-100 flex-shrink-0 text-center text-orange-400 font-bold">
+                🚪 离开餐饮店
+            </button>
+        </div>
+
+        <div v-if="currentScreen === 'backpack_view'" class="flex-1 flex flex-col h-full pt-4 overflow-hidden relative">
+            <h2 class="text-xl font-bold mb-4 border-b border-current pb-2 shrink-0">🎒 我的背包</h2>
+            <div v-if="inventoryDetails.length === 0" class="text-center opacity-50 mt-10">里面空空如也。</div>
+            
+            <div class="space-y-4 overflow-y-auto flex-1 pb-16 pr-2">
+                <div v-for="(item, idx) in inventoryDetails" :key="idx" class="border border-current p-4 flex justify-between items-center">
+                    <div>
+                        <div class="font-bold mb-1">{{ item.type === 'food' ? '🍔' : (item.type === 'medicine' ? '💊' : (item.type === 'buff_medicine' ? '💉' : (item.type === 'clue' ? '🔍' : '🎁'))) }} {{ item.name }}</div>
+                        <div class="text-xs opacity-70">{{ item.desc }}</div>
+                    </div>
+                    <div class="flex shrink-0">
+                        <button v-if="item.type === 'food'" @click="useFoodDay(item.key)" class="ml-4 px-4 py-2 bg-orange-600 text-white font-bold hover:bg-orange-500 transition-colors text-xs">
+                            食用
+                        </button>
+                        <button v-if="item.type === 'medicine'" @click="useMedicineDay(item.key)" class="ml-4 px-4 py-2 bg-blue-600 text-white font-bold hover:bg-blue-500 transition-colors text-xs">
+                            服用
+                        </button>
+                        <button v-if="item.type === 'buff_medicine'" @click="useMedicineDay(item.key)" class="ml-4 px-4 py-2 bg-purple-600 text-white font-bold hover:bg-purple-500 transition-colors text-xs">
+                            注射
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <button @click="currentScreen = 'day_hub'" class="absolute bottom-0 left-0 px-8 py-3 border border-current bg-gray-900 opacity-95 hover:opacity-100 hover:bg-current hover:text-black font-bold z-20 transition-colors shadow-[0_0_15px_rgba(0,255,204,0.1)]">
+                🔙 返回
+            </button>
+        </div>
+
+
+        <div v-if="currentScreen === 'work_list'" class="flex-1 flex flex-col pt-4 overflow-hidden relative">
+            <h2 class="text-2xl font-bold mb-4 border-b border-current pb-2 shrink-0 tracking-widest">📍 十字街头：你要往哪走？</h2>
+            
+            <div class="space-y-4 overflow-y-auto flex-1 pb-4 pr-2">
+                <template v-for="loc in locationsConfig" :key="loc.id">
+                    
+                    <button v-if="availableJobs[loc.id]" @click="startJob(loc.id)" 
+                            class="w-full p-4 border border-current text-left hover:bg-current hover:text-black transition-colors group shrink-0 relative overflow-hidden bg-black/40">
+                        <div class="absolute top-2 right-4 opacity-10 text-5xl group-hover:scale-110 transition-transform">{{ loc.icon }}</div>
+                        
+                        <div class="flex justify-between items-center mb-2 relative z-10">
+                            <span class="font-bold text-xl tracking-wider">{{ loc.name }}</span>
+                            <span class="text-xs text-[#00ffcc] border border-[#00ffcc] px-2 py-0.5 bg-black/60 group-hover:bg-transparent font-mono">
+                                {{ availableJobs[loc.id].route_name }} Lv.{{ availableJobs[loc.id].level }}
+                            </span>
+                        </div>
+                        
+                        <div class="text-sm font-bold text-yellow-400 mb-2 relative z-10 border-l-2 border-yellow-400 pl-2">
+                            【{{ availableJobs[loc.id].name }}】
+                        </div>
+                        <div class="text-xs opacity-80 mb-3 leading-relaxed relative z-10 text-gray-300">
+                            {{ availableJobs[loc.id].desc }}
+                        </div>
+                        <div class="text-xs text-green-400 group-hover:text-black font-bold relative z-10 font-mono">
+                            熟练度: {{ gameState.proficiencies[loc.id] || 0 }}
+                        </div>
+                    </button>
+                    
+                    <button v-else @click="showToast(loc.rejectMsg, true)" 
+                            class="w-full p-4 border border-gray-700 bg-gray-900/60 text-left transition-colors group shrink-0 relative overflow-hidden cursor-not-allowed opacity-70 hover:opacity-100 hover:border-red-900/50 hover:bg-red-950/20">
+                        <div class="absolute top-2 right-4 opacity-5 text-5xl grayscale grayscale-100">{{ loc.icon }}</div>
+                        
+                        <div class="flex justify-between items-center mb-2 relative z-10">
+                            <span class="font-bold text-lg text-gray-500 flex items-center gap-2">
+                                <span>🔒 {{ loc.name }}</span>
+                            </span>
+                            <span class="text-[10px] text-red-500/70 border border-red-900/50 px-2 py-0.5 bg-black/50 tracking-widest">
+                                能力不足
+                            </span>
+                        </div>
+                        
+                        <div class="text-xs text-gray-500 mb-3 leading-relaxed relative z-10 italic">
+                            "{{ loc.lockedDesc }}"
+                        </div>
+                        <div class="text-xs text-red-900 font-bold relative z-10 group-hover:text-red-500 transition-colors animate-pulse">
+                            [ 尝试走近看看... ]
+                        </div>
+                    </button>
+                    
+                </template>
+            </div>
+            
+            <button @click="currentScreen = 'day_hub'" class="mt-4 py-4 bg-gray-900 opacity-90 hover:opacity-100 border border-current shrink-0 font-bold tracking-widest shadow-[0_0_15px_rgba(0,255,204,0.1)]">
+                🔙 回到主街
+            </button>
+        </div>
+
+        <div v-if="currentScreen === 'working_loop'" class="flex-1 flex flex-col pt-4">
+            <h2 class="text-xl font-bold mb-4 border-b pb-2">
+                📍 {{ locationsConfig.find(l => l.id === gameState.active_job)?.name || '未知地点' }}
+                <br>
+                <span class="text-sm text-[#00ffcc] font-mono mt-1 inline-block">⚙️ 正在执行: {{ availableJobs[gameState.active_job]?.name || '工作中' }}</span>
+            </h2>
+            
+            <div class="flex-1 overflow-y-auto space-y-3 mb-4 p-3 border border-current bg-black/20 flex flex-col">
+                <div v-for="(log, idx) in workLogs" :key="idx" class="text-sm border-l-2 border-current pl-3 py-1 bg-black/40" :class="log.is_exhausted ? 'text-red-400 border-red-500' : 'text-gray-300'">
+                    <span class="font-bold text-[#00ffcc]">[第 {{ log.step }} 工时]</span> 
+                    {{ log.msg }}
+                    <div class="text-xs mt-2 font-mono flex flex-wrap gap-3 bg-black/50 p-2 border border-current/20">
+                        <span class="text-green-400 font-bold">💰 +¥{{ log.money }}</span>
+                        <span class="text-yellow-400">🛠️ 精通 +{{ log.prof_gain }}</span>
+                        <span class="text-purple-400">✨ EXP +{{ log.xp_gain }}</span>
+                        <span class="text-orange-500 opacity-90">🍔 -{{ log.hunger_lost }}</span>
+                        <span class="text-red-500 opacity-90 font-bold">🩸 -{{ log.energy_lost }}</span>
+                    </div>
+                </div>
+                <div id="log-bottom" class="h-2"></div>
+
+                <div v-if="gameState.job_step < 6" class="text-sm animate-pulse text-yellow-400 mt-auto text-center py-4">⏳ 等待执行下一个工时的工作...</div>
+                <div v-else class="text-lg font-bold text-green-400 mt-auto text-center py-4 animate-bounce">✅ 今日工时已满，结算完成！</div>
+            </div>
+
+            <div class="mt-auto space-y-3">
+                <button v-if="gameState.job_step < 6" @click="doJobStep" class="w-full py-5 border border-current hover:bg-current hover:text-black font-bold text-lg shadow-[0_0_15px_rgba(0,255,204,0.1)]">
+                    <span v-if="isLoading">执行中...</span>
+                    <span v-else>🔨 咬牙继续干 (进度: {{ gameState.job_step }}/6)</span>
+                </button>
+                
+                <button v-if="gameState.job_step < 6" @click="quitJob" class="w-full py-3 border border-red-500 text-red-500 hover:bg-red-900/30 text-sm font-bold opacity-80">
+                    🔙 实在撑不住了 (违约扣除 ¥50)
+                </button>
+
+                <button v-else @click="quitJob" class="w-full py-5 bg-[#00ffcc] text-black font-bold text-lg animate-pulse shadow-[0_0_15px_rgba(0,255,204,0.4)]">
+                    ✅ 拿钱走人 (返回主街)
+                </button>
+            </div>
+        </div>
+
+        <div v-if="currentEvent" class="absolute inset-0 bg-black/90 z-50 flex flex-col pt-12 px-6 overflow-y-auto backdrop-blur-sm">
+            <h2 class="text-2xl font-bold text-yellow-400 mb-2 border-b border-yellow-500 pb-2 animate-pulse shrink-0">⚠️ 突发状况！</h2>
+            <h3 class="text-lg font-bold mb-4 shrink-0">{{ currentEvent.title }}</h3>
+            <p class="text-sm opacity-90 leading-relaxed mb-8 border-l-2 border-yellow-500 pl-3 shrink-0">
+                {{ currentEvent.desc }}
+            </p>
+            
+            <div class="space-y-4 shrink-0 pb-12">
+                <button v-for="(opt, idx) in currentEvent.options" :key="idx" @click="resolveJobEvent(idx)" 
+                        class="w-full p-4 border border-current text-left text-sm hover:bg-current hover:text-black transition-colors">
+                    {{ opt.text }}
+                </button>
+                
+                <button v-if="gameState.unlocked_telepathy && currentEvent.hidden_option" @click="resolveJobEvent(99)"
+                        class="w-full p-4 border border-red-500 text-red-400 font-bold text-left text-sm hover:bg-red-900/40 shadow-[0_0_15px_rgba(239,68,68,0.3)] transition-colors">
+                    👁️ [直觉破局] {{ currentEvent.hidden_option.text }}
+                </button>
+                <div v-else-if="currentEvent.hidden_option" class="w-full p-4 border border-gray-600 text-gray-500 text-left text-sm opacity-50 italic">
+                    [???] 你隐约感觉到这里还有一种破局之法，但你的感知力还不够...
+                </div>
+            </div>
+        </div>
+        <div v-if="showStatsInfo" class="absolute inset-0 z-[99999] bg-black/90 backdrop-blur-sm flex flex-col justify-center px-6">
+            <div class="border-2 border-current p-6 bg-gray-900/90 shadow-[0_0_30px_rgba(0,255,204,0.2)] text-sm leading-relaxed space-y-4 text-gray-300">
+                <h3 class="text-lg font-bold text-current border-b border-current pb-2 mb-4">属性档案</h3>
+                
+                <p><span class="font-bold text-green-400">【S - 体魄】</span>在这座绞肉机般的城市里，结实的血肉是你最原始的生存资本。它能让你在极其高强度的重体力剥削中撑下来，换取更高的报酬；也能让你在食不果腹的漫长白日里，咬着牙熬过更深的饥饿。</p>
+                
+                <p><span class="font-bold text-green-400">【N - 直觉】</span>在暗巷与黑市中磨砺出的野兽嗅觉。它决定了你能否在游走于灰色产业时精准地攫取暴利，更能让你在日复一日令人窒息的劳作中，敏锐地捕捉到那些被掩盖的隐秘机遇与致命危险。</p>
+                
+                <p><span class="font-bold text-green-400">【F - 情商】</span>白天，它是你焊在脸上的虚伪面具，让你在骗局与残酷的交际场中游刃有余地攫取利益。夜晚，它是你卸下防备后仅存的柔软，让你能更深地感知她眼底的悲伤，在相拥的微光中换来更多的救赎。</p>
+                
+                <p><span class="font-bold text-green-400">【T - 智商】</span>未被绝望彻底吞噬的冰冷理智。它是你成为高阶耗材的敲门砖。清醒的头脑能让你迅速看透这台社会机器的运转规律，在任何繁杂的苦役中，都能以最快的速度摸清门道，积累精通。</p>
+                
+                <button @click="showStatsInfo = false" class="w-full mt-6 py-4 bg-current text-black font-bold animate-pulse">
+                    我明白了
+                </button>
+            </div>
+        </div>
+        <div v-if="showQuitConfirm" class="absolute inset-0 z-[99999] bg-black/90 backdrop-blur-sm flex flex-col justify-center px-6">
+            <div class="border-2 border-red-800 p-6 bg-gray-900/90 shadow-[0_0_30px_rgba(255,0,0,0.2)] text-sm leading-relaxed text-center">
+                <span class="text-5xl mb-4 block">⚠️</span>
+                <h3 class="text-lg font-bold text-red-500 mb-4 tracking-widest">警告：强行中止打工</h3>
+                <p class="text-gray-300 mb-8 font-bold">现在退出会被包工头扣除 <span class="text-red-500 text-lg">¥50</span> 违约金，确定要放弃当前的工作进度吗？</p>
+                
+                <div class="flex space-x-4">
+                    <button @click="showQuitConfirm = false" class="flex-1 py-4 border border-gray-500 text-gray-400 hover:bg-gray-800 transition-colors font-bold">
+                        咬牙继续
+                    </button>
+                    <button @click="executeQuitJob()" class="flex-1 py-4 bg-red-900/50 border border-red-800 text-red-400 font-bold hover:bg-red-800 hover:text-white transition-colors">
+                        拿钱滚蛋
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div v-if="showWoundsModal" class="absolute inset-0 z-[99999] bg-black/90 backdrop-blur-sm flex flex-col justify-center px-6">
+            <div class="border-2 border-red-800 p-6 bg-gray-900/90 shadow-[0_0_30px_rgba(255,0,0,0.2)] text-sm leading-relaxed space-y-4 text-gray-300">
+                <h3 class="text-lg font-bold text-red-500 border-b border-red-800 pb-2 mb-4 tracking-widest">🩸 伤口</h3>
+                
+                <div v-if="gameState.wounds && gameState.wounds.length > 0" class="space-y-3 max-h-[50vh] overflow-y-auto pr-2">
+                    <div v-for="wound in gameState.wounds" :key="wound.id" class="p-3 border border-red-900/50 bg-black/50">
+                        <div class="font-bold text-red-400 mb-1 text-base">{{ wound.name }}</div>
+                        <div class="text-xs opacity-80 mb-3">{{ wound.desc }}</div>
+                        
+                        <div class="text-xs font-bold text-yellow-500 bg-red-900/30 p-1.5 border border-red-900/50 inline-block mb-2">
+                            📉 属性惩罚: 【{{ wound.stat === 'health' ? 'S 体魄' : (wound.stat === 'intuition' ? 'N 直觉' : (wound.stat === 'eq' ? 'F 情商' : 'T 智商')) }}】 -{{ wound.penalty }}
+                        </div>
+                        
+                        <div class="text-xs opacity-50 mt-1 flex justify-between">
+                            <span>治愈进度:</span>
+                            <span>{{ wound.progress }} / {{ wound.max_healing }}</span>
+                        </div>
+                        <div class="w-full h-1 bg-gray-800 mt-1 relative">
+                            <div class="h-full bg-red-600 transition-all" :style="{ width: (wound.progress / wound.max_healing * 100) + '%' }"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div v-else class="text-center opacity-50 py-4 italic">暂无精神创伤。</div>
+                
+                <button @click="showWoundsModal = false" class="w-full mt-4 py-4 bg-red-900/50 border border-red-800 text-red-400 font-bold hover:bg-red-800 hover:text-white transition-colors">
+                    关闭
+                </button>
+            </div>
+        </div>
+
+        <div v-if="eventResultMsg" class="absolute inset-0 bg-black/95 z-[60] flex flex-col justify-center px-6">
+            <div class="border-2 border-current p-6 bg-gray-900/50 shadow-[0_0_30px_rgba(0,255,204,0.2)]">
+                <p class="text-base leading-relaxed mb-8 whitespace-pre-wrap font-bold">{{ eventResultMsg }}</p>
+                <button @click="closeEventResult" class="w-full py-4 bg-current text-black font-bold animate-pulse">
+                    继续
+                </button>
+            </div>
+        </div>
+
+        <div v-if="currentScreen === 'night_hub' && gameState" class="flex-1 flex flex-col h-full pt-8 relative overflow-hidden">
+            <div class="border-b-2 border-current pb-4 mb-6">
+                <div class="flex justify-between items-end mb-2">
+                    <span class="text-xl font-bold">🌙 NIGHT {{ gameState.day }}</span>
+                    <span class="text-sm">陪伴精力: {{ gameState.night_ap }} / {{ gameState.max_night_ap }}</span>
+                </div>
+                <div class="flex justify-between text-sm opacity-90">
+                    <span>🩸 心力: {{ gameState.energy }}/200 <span class="mx-2 text-gray-600">|</span> 🍔 饥饿: {{ gameState.hunger }}/{{ gameState.max_hunger }}</span>
+                    <span class="text-pink-400">🩹 治愈度: {{ gameState.healing }}/100</span>
+                </div>
+                <div v-if="gameState.current_tier === 1 && gameState.location === 'cinema'" class="flex justify-between text-xs opacity-80 mt-2">
+                    <span class="text-orange-300">🍱 淼淼饱食: {{ gameState.miaomiao_hunger }}/{{ gameState.miaomiao_max_hunger }}</span>
+                    <span class="text-yellow-300">💴 淼淼余额: ¥{{ gameState.miaomiao_money }}</span>
+                </div>
+            </div>
+
+            <div class="absolute left-2 top-[44%] -translate-y-1/2 z-20 flex flex-col gap-8">
+                <button @click="openNightWoundPanel" class="w-11 h-11 rounded-full border border-red-500 text-red-400 bg-black/50 hover:bg-red-900/50">🩹</button>
+                <button @click="openNightFoodPanel" class="w-11 h-11 rounded-full border border-orange-500 text-orange-400 bg-black/50 hover:bg-orange-900/50">🍽️</button>
+                <button @click="openNightGiftPanel" class="w-11 h-11 rounded-full border border-current bg-black/50 hover:bg-current hover:text-black">🎁</button>
+            </div>
+
+            <div class="absolute right-2 top-[44%] -translate-y-1/2 z-20 flex flex-col gap-8 items-end">
+                <button @click="nightOverlay = 'diary'" class="w-11 h-11 rounded-full border border-current bg-black/50 hover:bg-current hover:text-black">📖</button>
+                <button @click="pushNightHint" class="w-11 h-11 rounded-full border border-current bg-black/50 hover:bg-current hover:text-black">💡</button>
+                <button @click="showNightExitConfirm = true" class="w-11 h-11 rounded-full border border-current bg-black/50 hover:bg-current hover:text-black">🚪</button>
+            </div>
+
+            <div class="flex-1 w-full flex items-center justify-center -mt-10 pb-4 z-10 pointer-events-none transition-all duration-300">
+                <img :src="femaleSprite" alt="" 
+                     class="h-72 w-72 object-contain pixel-art">
+            </div>
+
+            <div class="absolute left-0 right-0 bottom-3 px-2 space-y-3 z-30">
+                <div v-if="latestNightReplyEntry && !hideLatestExchange" class="border border-current bg-black/45 p-3 rounded-lg relative">
+                    <button @click="hideLatestExchange = true" class="absolute top-2 right-2 w-5 h-5 text-xs rounded-full border border-current/60 opacity-80 hover:opacity-100 hover:bg-current hover:text-black">×</button>
+                    <div class="text-sm font-bold">{{ gameState.current_tier === 3 ? '妹妹' : '淼淼' }}：{{ latestNightReplyEntry.reply }}</div>
+                    <div v-if="latestNightReplyEntry.narrative" class="text-xs mt-1 opacity-80 italic text-gray-300">
+                        {{ latestNightReplyEntry.narrative }}
+                    </div>
+                    <div v-if="latestNightReplyEntry.energy_change" class="text-xs mt-1" :class="latestNightReplyEntry.energy_change > 0 ? 'text-[#00ffcc]' : 'text-red-500'">
+                        心力 {{ latestNightReplyEntry.energy_change > 0 ? '+' : '' }}{{ latestNightReplyEntry.energy_change }}
+                    </div>
+                    <div v-if="latestNightReplyEntry.healing_gained > 0" class="text-xs mt-1 text-pink-400">
+                        治愈度 +{{ latestNightReplyEntry.healing_gained }}
+                    </div>
+                    <div v-if="latestNightReplyEntry.hunger_recovered > 0" class="text-xs mt-1 text-orange-400">
+                        饥饿 +{{ latestNightReplyEntry.hunger_recovered }}
+                    </div>
+                </div>
+
+                <div v-if="latestNightUserEntry && !hideLatestExchange" class="border border-current bg-black/35 p-3 rounded-lg">
+                    <div class="text-sm text-[#00ffcc]">{{ latestNightUserEntry.user }}</div>
+                </div>
+
+                <div v-if="hintMessage" class="text-sm text-[#00ffcc]/70 px-1">
+                    <button @click="sendChat(hintMessage)" class="w-full text-left hover:text-[#00ffcc]">💡 {{ hintMessage }}</button>
+                </div>
+
+                <div class="flex items-center gap-2 border border-current bg-black/45 px-2 py-1 rounded-lg">
+                    <button @click="showChatHistoryOverlay = !showChatHistoryOverlay" class="w-9 h-9 rounded-full border border-current hover:bg-current hover:text-black">{{ showChatHistoryOverlay ? '↓' : '↑' }}</button>
+                    <textarea v-model="chatInput" rows="1" placeholder="直接输入你想对她说的话..."
+                              class="flex-1 h-9 resize-none py-2 px-1 bg-transparent outline-none text-sm leading-5 player-cyan-ui"></textarea>
+                    <button @click="sendChat(chatInput)" :disabled="isWaitingReply || gameState.night_ap <= 0"
+                            class="w-9 h-9 rounded-full border border-current hover:bg-current hover:text-black disabled:opacity-40">➤</button>
+                </div>
+                <div v-if="gameState.night_ap <= 0" class="text-center text-xs text-red-400">陪伴精力耗尽，点击右下角退出进入明天。</div>
+            </div>
+
+            <div v-if="showChatHistoryOverlay" class="absolute inset-0 z-40 bg-black/45 backdrop-blur-sm p-4">
+                <div class="h-full border border-current bg-black/55 p-3 pb-16 flex flex-col relative">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="font-bold">聊天记录</div>
+                        <button @click="showChatHistoryOverlay = false" class="text-sm opacity-80 hover:opacity-100">关闭</button>
+                    </div>
+                    <div ref="chatContainer" class="flex-1 overflow-y-auto space-y-3 pr-1">
+                        <div v-if="chatHistory.length === 0" class="opacity-60 text-sm text-center mt-6">还没有聊天记录</div>
+                        <div v-for="(chat, idx) in chatHistory" :key="idx" class="space-y-1 text-sm">
+                            <div class="text-right"><span class="inline-block border border-current bg-gray-800 p-2 rounded-lg max-w-[85%] text-left">{{ chat.user }}</span></div>
+                            <div><span class="inline-block border border-current p-2 rounded-lg max-w-[85%] font-bold">{{ gameState.current_tier === 3 ? '妹妹' : '淼淼' }}：{{ chat.reply }}</span></div>
+                        </div>
+                    </div>
+
+                    <div class="absolute left-3 right-3 bottom-3">
+                        <div class="flex items-center gap-2 border border-current bg-black/55 px-2 py-1 rounded-lg">
+                            <button @click="showChatHistoryOverlay = false" class="w-9 h-9 rounded-full border border-current hover:bg-current hover:text-black">↓</button>
+                            <textarea v-model="chatInput" rows="1" placeholder="直接输入你想对她说的话..."
+                                      class="flex-1 h-9 resize-none py-2 px-1 bg-transparent outline-none text-sm leading-5 player-cyan-ui"></textarea>
+                            <button @click="sendChat(chatInput)" :disabled="isWaitingReply || gameState.night_ap <= 0"
+                                    class="w-9 h-9 rounded-full border border-current hover:bg-current hover:text-black disabled:opacity-40">➤</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-if="nightOverlay" class="absolute inset-0 z-40 bg-black/40 backdrop-blur-sm p-4">
+                <div class="h-full border border-current bg-black/80 p-4 flex flex-col">
+                    <div class="flex justify-between items-center mb-3 border-b border-current pb-2">
+                        <h2 class="text-lg font-bold">
+                            {{ nightOverlay === 'wound' ? '🩹 展示伤口' : (nightOverlay === 'food' ? '🍽️ 一起吃东西' : (nightOverlay === 'gift' ? '🎁 赠送礼物' : '📖 日记（开发中）')) }}
+                        </h2>
+                        <button @click="nightOverlay = ''" class="px-3 py-1 border border-current hover:bg-current hover:text-black">关闭</button>
+                    </div>
+
+                    <div v-if="nightOverlay === 'wound'" class="space-y-4 overflow-y-auto flex-1 pr-1">
+                        <div v-if="!gameState.wounds || gameState.wounds.length === 0" class="opacity-50 text-center mt-8">暂无精神创伤。</div>
+                        <div v-for="wound in gameState.wounds" :key="wound.id" class="border border-red-900 bg-red-900/10 p-4">
+                            <div class="font-bold mb-1 text-lg text-red-400">🩸 {{ wound.name }}</div>
+                            <div class="text-xs text-red-400 mb-2">{{ wound.desc }}</div>
+                            <div class="text-xs text-green-400 mb-3">当前治愈进度: {{ wound.progress }} / {{ wound.max_healing }}</div>
+                            <div class="flex space-x-2">
+                                <input v-model="giftMessages[wound.id]" type="text" placeholder="向她诉说你的痛苦..." class="flex-1 p-2 bg-transparent border-b border-red-600 focus:border-red-400 outline-none text-sm">
+                                <button @click="showWound(wound.id)" class="px-4 py-2 border border-red-500 text-red-400 hover:bg-red-900/50 font-bold transition-colors">展示</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div v-else-if="nightOverlay === 'food'" class="space-y-4 overflow-y-auto flex-1 pr-1">
+                        <div v-if="foodList.length === 0" class="text-center opacity-50 mt-10">背包里没有吃的，白天去餐饮店买点吧。</div>
+                        <div v-for="(food, idx) in foodList" :key="idx" class="border border-orange-500/50 p-4 bg-orange-900/10">
+                            <div class="font-bold mb-1 text-lg text-orange-400">🍔 {{ food.name }}</div>
+                            <div class="text-sm text-orange-400 mb-4">{{ food.desc }}</div>
+                            <div class="flex space-x-2">
+                                <input v-model="giftMessages[food.key]" type="text" placeholder="边吃边说点什么..." class="flex-1 p-2 bg-transparent border-b border-orange-600 focus:border-orange-400 outline-none text-sm">
+                                <button @click="eatTogether(food.key)" class="px-4 py-2 border border-orange-500 text-orange-400 hover:bg-orange-500 hover:text-black font-bold">分享</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div v-else-if="nightOverlay === 'gift'" class="space-y-4 overflow-y-auto flex-1 pr-1">
+                        <div v-if="inventoryDetails.length === 0" class="text-center opacity-50 mt-10">你摸了摸口袋，里面空空如也。</div>
+                        <div v-for="(item, idx) in inventoryDetails" :key="idx" class="border border-current p-4 hover:border-gray-400 transition-colors">
+                            <div class="font-bold mb-1 text-lg">{{ item.type === 'food' ? '🍔' : (item.type === 'medicine' ? '💊' : (item.type === 'buff_medicine' ? '💉' : (item.type === 'clue' ? '🔍' : '🎁'))) }} {{ item.name }}</div>
+                            <div class="text-sm opacity-70 mb-4">{{ item.desc }}</div>
+                            <div class="flex space-x-2 items-center">
+                                <input v-model="giftMessages[item.key]" type="text" placeholder="给她的附言" class="flex-1 p-2 bg-transparent border-b border-gray-600 focus:border-current outline-none text-sm">
+                                <button v-if="item.type === 'food'" @click="useFoodDay(item.key)" class="px-3 py-2 bg-orange-600 text-white font-bold hover:bg-orange-500 transition-colors text-xs shrink-0">食用</button>
+                                <button v-if="item.type === 'medicine'" @click="useMedicineDay(item.key)" class="px-3 py-2 bg-blue-600 text-white font-bold hover:bg-blue-500 transition-colors text-xs shrink-0">服用</button>
+                                <button @click="sendGift(item.key)" class="px-4 py-2 border border-current hover:bg-current hover:text-black font-bold transition-colors">送出</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div v-else class="flex-1 flex items-center justify-center opacity-70">
+                        日记功能开发中，后续接入。
+                    </div>
+                </div>
+            </div>
+
+            <div v-if="showNightExitConfirm" class="absolute inset-0 z-50 bg-black/70 flex items-center justify-center px-6">
+                <div class="w-full max-w-md border border-current bg-black/90 p-5">
+                    <div class="font-bold text-lg mb-2">确认离开夜晚？</div>
+                    <div class="text-sm opacity-80 mb-5">选择“是”会直接进行过夜结算，进入明天。</div>
+                    <div class="flex gap-3">
+                        <button @click="confirmExitNight" class="flex-1 py-2 border border-current hover:bg-current hover:text-black font-bold">是，进入明天</button>
+                        <button @click="showNightExitConfirm = false" class="flex-1 py-2 border border-current opacity-80 hover:opacity-100">否，继续聊天</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div v-if="false && currentScreen === 'eat_view'" class="flex-1 flex flex-col h-full pt-4 overflow-hidden">
+            <h2 class="text-xl font-bold mb-4 border-b border-orange-500 text-orange-400 pb-2">🍽️ 分享食物</h2>
+            <div v-if="foodList.length === 0" class="text-center opacity-50 mt-10">背包里没有吃的，白天去餐饮店买点吧。</div>
+            
+            <div class="space-y-4 overflow-y-auto flex-1 pb-4 pr-2">
+                <div v-for="(food, idx) in foodList" :key="idx" class="border border-orange-500/50 p-4 bg-orange-900/10">
+                    <div class="font-bold mb-1 text-lg text-orange-400">🍔 {{ food.name }}</div>
+                    <div class="text-sm opacity-70 mb-4">{{ food.desc }}</div>
+                    <div class="flex space-x-2">
+                        <input v-model="giftMessages[food.key]" type="text" placeholder="边吃边说点什么..." class="flex-1 p-2 bg-transparent border-b border-orange-600 focus:border-orange-400 outline-none text-sm">
+                        <button @click="eatTogether(food.key)" class="px-4 py-2 border border-orange-500 text-orange-400 hover:bg-orange-500 hover:text-black font-bold">分享</button>
+                    </div>
+                </div>
+            </div>
+            <button @click="currentScreen = 'night_hub'" class="mt-4 py-4 border border-current opacity-60 hover:opacity-100 flex-shrink-0">🔙 返回</button>
+        </div>
+
+        <div v-if="false && currentScreen === 'chat_view'" class="flex-1 flex flex-col h-full pt-2 overflow-hidden">
+            <div v-if="latestMemory" class="shrink-0 mb-3 border-l-4 border-purple-500 bg-purple-900/20 p-2 text-xs text-purple-300 font-mono transition-all duration-300">
+                {{ latestMemory }}
+            </div>
+            <div ref="chatContainer" class="flex-1 overflow-y-auto mb-4 space-y-4 border border-current p-4 flex flex-col scroll-smooth">
+                <div v-if="chatHistory.length === 0" class="text-center opacity-50 text-sm mt-10">
+                    她安静地靠着你，等待你开口...
+                </div>
+                <div v-for="(chat, idx) in chatHistory" :key="idx" class="space-y-2">
+                    <div class="text-right text-sm flex flex-col items-end">
+                        <span class="inline-block bg-gray-800 border border-current p-2 rounded-lg max-w-[85%] text-left">{{ chat.user }}</span>
+                        <span class="text-xs opacity-80 mt-1 text-cyan-300 font-bold">⏳ 剩余陪伴: {{ chat.remaining_ap }}次</span>
+                    </div>
+                    <div class="text-left text-sm mt-2">
+                        <span class="inline-block border border-current p-2 rounded-lg max-w-[85%] font-bold">
+                            {{ gameState.current_tier === 3 ? '妹妹' : '淼淼' }}：{{ chat.reply }}
+                        </span>
+                        
+                        <div v-if="chat.narrative" class="text-xs mt-2 opacity-80 italic text-gray-300">
+                            {{ chat.narrative }}
+                        </div>
+                        
+                        <div v-if="chat.is_gift && chat.energy_change !== 0" class="text-xs mt-1 font-bold" :class="chat.energy_change > 0 ? 'text-green-500' : 'text-red-500'">
+                            [{{ chat.attitude.toUpperCase() }}] 你的心力变动: {{ chat.energy_change > 0 ? '+' : '' }}{{ chat.energy_change }} (当前: {{ chat.current_energy }}/200)
+                            <span v-if="chat.xp_gained > 0" class="text-yellow-400 ml-2">✨ EXP +{{ chat.xp_gained }}</span>
+                        </div>
+                        <div v-else-if="!chat.is_gift && chat.energy_change !== 0" class="text-xs mt-1 font-bold" :class="chat.energy_change > 0 ? 'text-green-500' : 'text-red-500'">
+                            [{{ chat.attitude.toUpperCase() }}] 你的心力变动: {{ chat.energy_change > 0 ? '+' : '' }}{{ chat.energy_change }} (当前: {{ chat.current_energy }}/200)
+                            <span v-if="chat.xp_gained > 0" class="text-yellow-400 ml-2">✨ EXP +{{ chat.xp_gained }}</span>
+                        </div>
+                        
+                        <div v-if="chat.healing_gained > 0" class="text-xs mt-1 text-pink-400 font-bold animate-pulse">
+                            ✨ 这件物品治愈了她的心结！当前层级治愈度 +{{ chat.healing_gained }} (当前: {{ chat.current_healing }}/100)
+                        </div>
+
+                        <div v-if="chat.hunger_recovered > 0" class="text-xs mt-1 text-orange-400 font-bold animate-pulse">
+                            🍔 饱餐一顿: 饥饿值 +{{ chat.hunger_recovered }} (双倍恢复！)
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="shrink-0 space-y-2 mb-2">
+                <div v-if="gameState.night_ap > 0">
+                    <button v-for="(opt, idx) in chatOptions" :key="idx" @click="sendChat(opt)" class="w-full text-left p-3 border border-current text-sm opacity-80 hover:opacity-100 mb-3 player-cyan-ui whitespace-normal leading-relaxed">
+                        “{{ opt }}”
+                    </button>
+                    <div class="flex space-x-2 mt-2">
+                        <input v-model="chatInput" @keyup.enter="sendChat(chatInput)" type="text" placeholder="或者直接输入你想说的话..." class="flex-1 p-2 bg-transparent border border-current outline-none text-sm player-cyan-ui">
+                        <button @click="sendChat(chatInput)" class="px-4 border border-current transition-colors player-cyan-ui">发送</button>
+                    </div>
+                </div>
+                <div v-else class="text-center text-sm text-red-400 py-4 border border-red-500">
+                    精力耗尽，无法再进行更多互动。
+                </div>
+                <button @click="currentScreen = 'night_hub'" class="w-full mt-2 py-3 opacity-60 hover:opacity-100 border border-current text-sm">
+                    🔙 结束话题
+                </button>
+            </div>
+        </div>
+
+        <div v-if="false && currentScreen === 'gift_view'" class="flex-1 flex flex-col h-full pt-4 overflow-hidden">
+            <h2 class="text-xl font-bold mb-4 border-b border-current pb-2">🎁 赠送礼物 / 探讨线索</h2>
+            
+            <div v-if="inventoryDetails.length === 0" class="text-center opacity-50 mt-10">
+                你摸了摸口袋，里面空空如也。
+            </div>
+            
+            <div class="space-y-4 overflow-y-auto flex-1 pb-4 pr-2">
+                <div v-for="(item, idx) in inventoryDetails" :key="idx" class="border border-current p-4 hover:border-gray-400 transition-colors">
+                    <div class="font-bold mb-1 text-lg">{{ item.type === 'food' ? '🍔' : (item.type === 'medicine' ? '💊' : (item.type === 'buff_medicine' ? '💉' : (item.type === 'clue' ? '🔍' : '🎁'))) }} {{ item.name }}</div>
+                    <div class="text-sm opacity-70 mb-4">{{ item.desc }}</div>
+                    
+                    <div class="flex space-x-2 items-center">
+                        <input v-model="giftMessages[item.key]" type="text" placeholder="给她的附言" class="flex-1 p-2 bg-transparent border-b border-gray-600 focus:border-current outline-none text-sm">
+                        <button @click="sendGift(item.key)" class="px-4 py-2 border border-current hover:bg-current hover:text-black font-bold transition-colors">送出</button>
+                        
+                        <button v-if="item.type === 'food'" @click="useFoodDay(item.key)" class="px-3 py-2 bg-orange-600 text-white font-bold hover:bg-orange-500 transition-colors text-xs shrink-0">食用</button>
+                        <button v-if="item.type === 'medicine'" @click="useMedicineDay(item.key)" class="px-3 py-2 bg-blue-600 text-white font-bold hover:bg-blue-500 transition-colors text-xs shrink-0">服用</button>
+                        </div>
+                </div>
+            </div>
+            
+            <button @click="currentScreen = 'night_hub'" class="mt-4 py-4 border border-current opacity-60 hover:opacity-100 flex-shrink-0">
+                🔙 返回房间
+            </button>
+        </div>
+
+        <div v-if="false && currentScreen === 'wound_view'" class="flex-1 flex flex-col h-full pt-4 overflow-hidden">
+            <h2 class="text-xl font-bold mb-4 border-b border-red-500 text-red-400 pb-2">🩹 寻求安慰</h2>
+            
+            <div class="space-y-4 overflow-y-auto flex-1 pb-4 pr-2">
+                <div v-for="wound in gameState.wounds" :key="wound.id" class="border border-red-900 bg-red-900/10 p-4">
+                    <div class="font-bold mb-1 text-lg text-red-400">🩸 {{ wound.name }}</div>
+                    <div class="text-xs opacity-70 mb-2">{{ wound.desc }}</div>
+                    <div class="text-xs text-yellow-400 mb-4">当前治愈进度: {{ wound.progress }} / {{ wound.max_healing }}</div>
+                    
+                    <div class="flex space-x-2">
+                        <input v-model="giftMessages[wound.id]" type="text" placeholder="向她诉说你的痛苦..." class="flex-1 p-2 bg-transparent border-b border-red-600 focus:border-red-400 outline-none text-sm">
+                        <button @click="showWound(wound.id)" class="px-4 py-2 border border-red-500 text-red-400 hover:bg-red-900/50 font-bold transition-colors">展示</button>
+                    </div>
+                </div>
+            </div>
+            
+            <button @click="currentScreen = 'night_hub'" class="mt-4 py-4 border border-current opacity-60 hover:opacity-100 flex-shrink-0">
+                🔙 返回房间
+            </button>
+        </div>
+
+        <div v-if="currentScreen === 'combat_view' && gameState.combat_state" class="flex-1 flex flex-col pt-4 overflow-hidden relative theme-nightmare px-6">
+            
+            <div class="text-center mb-2 border-b border-purple-900/50 pb-3 shrink-0">
+                <h2 class="text-2xl font-bold text-purple-500 animate-pulse">{{ gameState.combat_state.enemy_name }}</h2>
+                <div class="w-full h-3 bg-gray-900 border border-purple-800 mt-2 relative shadow-[0_0_10px_rgba(168,85,247,0.2)]">
+                    <div class="h-full bg-purple-600 transition-all duration-300" :style="{ width: (gameState.combat_state.enemy_hp / gameState.combat_state.enemy_max_hp * 100) + '%' }"></div>
+                </div>
+                <div class="text-[10px] mt-1 text-purple-400 font-bold tracking-widest font-mono">
+                    HP: {{ gameState.combat_state.enemy_hp }} / {{ gameState.combat_state.enemy_max_hp }}
+                </div>
+            </div>
+
+            <div class="flex-1 flex items-center justify-center opacity-30 relative pointer-events-none mb-2 z-10">
+                 <div class="animate-pulse flex flex-col items-center">
+                     <span class="text-5xl mb-1">👁️</span>
+                     <span class="text-[10px] text-red-900">[视觉立绘预留区]</span>
+                 </div>
+            </div>
+
+            <div class="shrink-0 space-y-3 pb-6 mt-auto relative">
+                
+                <div v-if="isEnemyTurn" class="absolute inset-0 bg-red-900/40 z-[60] flex items-center justify-center backdrop-blur-sm">
+                    <div class="text-2xl font-bold text-red-500 animate-bounce tracking-widest bg-black/90 px-6 py-3 border border-red-500 shadow-[0_0_20px_rgba(255,0,0,0.5)]">
+                        ⚠️ 敌方回合
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-end mb-2 border-b border-red-900/50 pb-2 relative z-50">
+                    <div class="flex-1 mr-4">
+                        <div class="text-sm font-bold text-red-400 mb-1">
+                            🩸 SAN: {{ gameState.combat_state.player_hp }} / {{ gameState.combat_state.player_max_hp }}
+                        </div>
+                        <div class="w-full h-2 bg-gray-900 border border-red-900/50 relative">
+                            <div class="h-full bg-red-600 transition-all duration-300" :style="{ width: (gameState.combat_state.player_hp / gameState.combat_state.player_max_hp * 100) + '%' }"></div>
+                        </div>
+                    </div>
+                    <div class="text-lg font-bold text-yellow-500 bg-red-900/20 px-3 py-1 border border-yellow-700 shadow-[0_0_10px_rgba(234,179,8,0.2)] shrink-0">
+                        ⚡ AP: {{ gameState.combat_state.player_ap }}
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-2 relative z-50">
+                    <button v-for="skill in availableSkills" :key="skill.id" 
+                            @click="executeCombatAction(skill.id)"
+                            :disabled="gameState.combat_state.player_ap < skill.ap_cost || combatOverResult !== '' || isEnemyTurn"
+                            :class="(gameState.combat_state.player_ap < skill.ap_cost || combatOverResult !== '' || isEnemyTurn) ? 'opacity-30 border-red-900 cursor-not-allowed' : 'border-red-500 hover:bg-red-900 hover:text-white cursor-pointer shadow-[0_0_10px_rgba(239,68,68,0.2)]'"
+                            class="p-3 border text-left relative overflow-hidden group transition-all bg-black/80">
+                        <div class="font-bold text-red-400 text-sm mb-1">{{ skill.name }} ({{ skill.ap_cost }}AP)</div>
+                        <div class="text-[10px] opacity-70 leading-tight">{{ skill.desc }}</div>
+                    </button>
+                    
+                    <button @click="triggerEnemyTurn()"
+                            :disabled="combatOverResult !== '' || isEnemyTurn"
+                            class="col-span-2 p-3 border border-red-500/40 text-center relative overflow-hidden bg-black/40 hover:bg-red-900/60 hover:border-red-500 transition-colors cursor-pointer opacity-70 hover:opacity-100 shadow-[0_0_10px_rgba(239,68,68,0.1)]">
+                        <div class="font-bold text-red-400/80 text-sm mb-1">⏩ 提前结束回合</div>
+                        <div class="text-[10px] opacity-60 text-gray-400">保留剩余 AP 攒至下一回合，直接进入敌方行动</div>
+                    </button>
+                </div>
+            </div>
+            
+            <div v-if="combatOverResult" class="absolute inset-0 bg-black/95 z-[999] flex flex-col justify-center items-center p-6 text-center backdrop-blur-sm">
+                 <h2 class="text-4xl font-bold mb-4 tracking-widest" :class="combatOverResult === 'win' ? 'text-green-500' : 'text-red-600'">
+                     {{ combatOverResult === 'win' ? 'VICTORY' : 'DEFEAT' }}
+                 </h2>
+                 <p class="text-gray-300 text-sm mb-8 whitespace-pre-wrap leading-relaxed font-bold">
+                     {{ combatEndMsg }}
+                 </p>
+                 <button @click="proceedToDayAfterCombat" class="w-full py-4 px-8 border-2 border-current font-bold animate-pulse hover:bg-current hover:text-black transition-colors" :class="combatOverResult === 'win' ? 'text-green-500 border-green-500' : 'text-red-500 border-red-500'">
+                     从梦魇中苏醒，进入白天
+                 </button>
+            </div>
+        </div>
+
+        <div v-if="currentScreen === 'tutorial_view'" 
+             class="absolute inset-0 z-50 flex flex-col justify-end bg-black bg-cover bg-center transition-all duration-1000"
+             :style="{ backgroundImage: activeBackground ? `url('/static/assets/${activeBackground}')` : 'none' }">
+            
+            <div v-if="currentStepData.sysMsg" class="absolute top-10 w-full text-center animate-bounce text-yellow-400 font-bold drop-shadow-md text-sm z-20 font-story">
+                {{ currentStepData.sysMsg }}
+            </div>
+
+            <div v-if="currentStepData.choices" class="w-full px-6 flex-1 flex flex-col justify-end pb-6 space-y-3 z-10 overflow-y-auto">
+                <button v-for="(choice, idx) in currentStepData.choices" :key="idx" @click="nextTutorialStep(choice)" 
+                        class="w-full p-4 bg-black/90 border border-current text-current hover:bg-current hover:text-black transition-colors text-base text-left whitespace-pre-wrap leading-relaxed shadow-[0_0_15px_rgba(0,0,0,0.8)] font-story"> {{ choice }}
+                </button>
+            </div>
+
+            <div v-if="currentStepData.text" 
+                 @click="!currentStepData.choices && nextTutorialStep(null)" 
+                 :class="['w-full h-1/3 bg-black/80 border-t-2 border-current p-6 relative flex flex-col z-10 shrink-0', 
+                          currentStepData.choices ? '' : 'cursor-pointer']">
+                
+                <div v-if="currentStepData.speaker" class="absolute -top-4 left-4 bg-black border border-current px-3 py-1 font-bold text-sm font-story">
+                    {{ currentStepData.speaker }}
+                </div>
+                
+                <div class="text-base leading-relaxed overflow-y-auto mt-2 text-white whitespace-pre-wrap font-story">
+                    {{ currentStepData.text }}
+                </div>
+
+                <div v-if="!currentStepData.choices" class="mt-auto text-right text-xs opacity-50 animate-pulse pt-4 font-story">
+                    点击继续 ▼
+                </div>
+            </div>
+            
+        </div>
+    </div>
+</div>
+
+<script>
+    const { createApp } = Vue;
+
+    createApp({
+        data() {
+            return {
+                currentScreen: 'cover', 
+                currentTheme: 'theme-default', 
+                email: '',
+                password: '',
+                userId: '',       // 之前让你必须保留的玩家真实ID
+                balance_pts: 0,
+                gameState: null,  
+                restaurantMenu: [], foodList: [], pharmacyMenu: [], // 👈 加上 pharmacyMenu
+                isEnemyTurn: false,
+                isLoading: false,
+                combatEndMsg: '',     // 👈 存放战斗结束的结算提示
+                showWoundsModal: false, // 👈 控制伤口查看面板的开关
+                toastMsg: '',
+                showQuitConfirm: false, // 控制打工退出的弹窗
+                showBuffsModal: false,  // 控制 Buff 查看的弹窗
+                toastColor: 'text-yellow-400',
+                currentEvents: [],         // 存放后端抽出来的3个打工事件
+                selectedEvent: null,       // 存放玩家点开详情的那个具体事件
+                selectedEventIdx: 0,       // 存放玩家选中的是第几个事件 (0,1,2)
+                isPrecogActive: false,     // 记录玩家当前是否开启了【预知】
+                isTelepathyActive: false,  // 记录玩家当前是否开启了【他心通】
+                workResult: null,           // 存放打工结束时，后端传回来的结算文案和金钱变动
+                currentEvent: null, // 存放抽到的事件
+                eventResultMsg: '', // 存放事件结算后的弹窗结局
+                shopTab: 'shelf',
+                isMysteryLocked: false,
+                showStatsInfo: false,
+                restaurantMenu: [], foodList: [],
+                shopShelf: [],
+                inventoryDetails: [],
+                chatOptions: [],
+                availableJobs: {}, // 存放可接取的工作
+                workLogs: [],      // 存放 6 步循环的实时日志
+                chatInput: '',
+                chatHistory: [],
+                nightOverlay: '',
+                showChatHistoryOverlay: false,
+                showNightExitConfirm: false,
+                hintMessage: '',
+                hideLatestExchange: false,
+                giftMessages: {},
+                afterStoryAction: '',
+                currentTutorialIndex: 0,
+                latestMemory: '',
+                lastSeenMemory: '', // 👈 新增：用于记录最后一次看过的记忆，防止重复
+                pollCount: 0,       // 👈 新增：用于限制轮询次数
+                showPromoEffect: false,
+                memoryPollTimer: null,
+                shopChatResult: '',
+                mysteryChatInput: '',
+                mysteryChatLogs: [],
+                mysteryChatQuestion: '',
+                mysteryQuestionShown: false,
+                mysteryChatRoundsLeft: 3,
+                mysteryChatFinished: false,
+                loadGameError: '',
+                lastAttitude: 'neutral',
+                isWaitingReply: false,
+                isEndingNight: false,
+                pharmacyAskReply: '',
+                combatLogs: [],
+                combatOverResult: '', // 存放 'win' 或 'lose'
+                skillConfig: [],
+                tutorialSteps: [
+                    { text: "【序章：坠落的微光】", bg: "tut_1_city.jpg" },
+                    { text: "一个月前，你怀着某种莫名的渴望，如同幽魂般来到了这座陌生的城市。"},
+                    { text: "没有合法的身份，你只能像下水道的老鼠一样，靠着做最卑微的日结工，过着吃了上顿没下顿的生活。" },
+                    { text: "这天，你百无聊赖地刷着同城招工终端，一则醒目的新闻弹窗引起了你的注意...", bg: "tut_2_phone.jpg" },
+                    { text: "『本市即将举办陨石坠落灾难十周年纪念晚宴。当年，一颗百年难遇的陨石坠落市中心引发大火，“补天”慈善机构无偿收容了灾后遗孤...』" },
+                    { text: "这条新闻让你感到一阵头痛。终端的下方，主办方正在高薪招募晚宴后的保洁工（要求佩戴防毒面具）。" },
+                    { text: "【同城日结终端】", choices: ["📍 订单详情：十周年纪念晚宴保洁"] },
+                    { text: "为了活下去，你毫不犹豫地按下了接单键。奢华的晚宴已经散场。你戴着劣质的防毒面具，在满地的香槟塔碎玻璃和名贵海鲜残渣中清理垃圾。", bg: "tut_3_clean.jpg" },
+                    { text: "你要怎么完成这份工作？", choices: ["1. 闷头苦干，忍受着刺鼻的酒气清理地毯", "2. 偷懒躲在角落，只收集能卖钱的空酒瓶", "3. 翻找垃圾桶，试图找出富人没动过的剩菜"] },
+                    { text: "你清理完了一片狼藉的会场。就在你扫起一堆垃圾时，一张印着女生照片的名片从某位客人遗落的西装口袋里掉了出来。", bg: "tut_4_card.jpg"},
+                    { text: "你本想将它扫进垃圾桶，但当你的余光瞥见名片角落时，你的心脏猛地漏跳了一拍。" },
+                    { text: "在那群搔首弄姿的女孩中，有一个双手握在胸前、眼神局促不安地看着镜头的女孩。她的名字叫【淼淼】。", bg: "tut_4_card2.jpg" },
+                    { text: "看着她，你心底不可抑制地泛起了一阵酸涩的哀伤与悸动。" },
+                    { text: "你摇了摇头，把名片塞进贴身的口袋。像私影这种奢侈品，根本不是你这种下水道老鼠能消费得起的。", sysMsg: "⭐ 获得物品：【深渊私影的名片】 | 💰 +200 | 🩸 -40", bg: "tut_3_clean.jpg" },
+                    { text: "你强迫自己忘掉照片上那个女孩局促的眼神，重新面对冰冷的现实————肚子还在抗议，这个月的房租还没有着落。", bg: "tut_2_phone.jpg" },
+                    { text: "招工终端闪烁着微光，上面只剩下了一个所有人都避之不及的黑市日结……" },
+                    { text: "【同城日结终端】", choices: ["📍 订单详情：地下拳馆的活体沙袋"] },
+                    { text: "为了在这个吃人的城市里活过今晚，你来到了阴暗的地下室。几个喝了药剂的壮汉需要一个不会还手的靶子来发泄过剩的暴力。", bg: "tut_5_boxing.jpg" },
+                    { text: "你要怎么撑过这一单？",choices: ["1. 死死抱住头部，任由拳头如雨点般砸下", "2. 咬紧牙关，为了钱不发出一声惨叫", "3. 试图在泥泞的血水中笨拙地躲避攻击"] },
+                    { text: "你被打得意识模糊，肺部火辣辣地疼。", bg: "tut_6_bear.jpg"},
+                    { text: "在更衣室的地上，你捡到了一个不知是谁落下的沾血的毛绒小熊。你攥着带血的钞票和挂件，拖着几乎散架的身体爬出了地下室。", sysMsg: "⭐ 获得物品：【一只毛绒玩具熊】 | 💰 +300 | 🩸 -60" },
+                    { text: "在熙熙攘攘的街头，你像一具行尸走肉般跌跌撞撞地走着。哪怕大脑已经断片，你的脚步却像是受到某种宿命的牵引。",  bg: "tut_7_street.jpg"},
+                    { text: "当你被冷风吹得猛然惊醒时，发现自己竟然鬼使神差地停在了那张名片上印着的【深渊私影店】门前。" , bg: "tut_8_cinema.jpg"},
+                    { text: "你根本不知道自己是怎么走过来的。但此刻，身体的剧痛和灵魂的空虚交织在一起，你满脑子只剩下那个叫淼淼的女孩，似乎只有看她一眼，你才不至于在这座城市里彻底死去……" },
+                    { text: "你把带着血汗温度的 500 元转给前台摆着的的收款码，像个将死之人一样推开了包厢沉重的隔音门...", sysMsg: "💰 资产 -500", bg: "tut_9_door.jpg" },
+                    { text: "红蓝交织的幽光里，那个叫淼淼的女孩正像一只受惊的猫一样蜷缩在沙发上。当她抬起头与你对视的瞬间，你们的灵魂深处仿佛同时响起了一阵共鸣……", theme: "theme-night-t12", bg: "tut_10_miao.jpg" },                    
+                    { text: "你想对她说什么？", choices: ["那个……我是看了名片找过来的。你叫淼淼，对吗？"] },
+                    { speaker: "淼淼", text: "（有些局促地坐好，双手不安地捏着衣角，但在看清你满身伤痕的脸时，眼底闪过一丝错愕与莫名的亲切）“嗯……我是。你看起来好像受了很重的伤，快坐下歇歇吧。”", sysMsg: "[淼淼很开心]🩸 你的心力 +10", bg: "tut_11_miao.jpg"},
+                    { text: "你想对她说什么？", choices: ["谢谢你，不知道为什么，一看到你，我感觉一天的疲惫和疼痛都减轻了好多。"] },
+                    { speaker: "淼淼", text: "（脸颊微红，大着胆子轻轻碰了碰你脸上的伤痕）“哪有那么神奇呀……不过，如果你愿意的话，以后每天晚上都可以来找我，我会陪你的。”", sysMsg: "[淼淼很开心]🩸 你的心力 +10", bg: "tut_12_miao.jpg"},
+                    { text: "💡 【系统提示：心力机制】\n在白天的残酷打工中你会不断流失【心力】。如果心力归零，你会强制结束白天陷入崩溃。\n而在夜晚，淼淼的开心你唯一恢复心力的途径！她好像你灰暗人生里一道温柔的光。你暗暗发誓，以后不管白天多辛苦，晚上都要来见她。"},
+                    { text: "你想对她说什么？", choices: ["你在这里上班……每天要赚多少钱才够？"] },
+                    { speaker: "淼淼", text: "（抚摸着你的手突然僵住了，刚才的温存瞬间冻结，眼神变得暗淡，声音略微颤抖）“你和其他客人一样，也是来打听这个的吗？我才没有穷到要别人可怜...”", sysMsg: "[淼淼有点难过]🩸 你的心力 -10", bg: "tut_13_miao.jpg"},
+                    { text: "💡 【系统提示：心结机制】\n淼淼有着难以言说的过去和创伤（心结）。如果你的话题触碰了她的创伤，不仅会让她痛苦，更会让你的心力遭到反噬扣除！"},
+                    { speaker: "淼淼", text: "（察觉到气氛变得尴尬，她咬了咬嘴唇，娇嗔道）“哎呀，不说这些不开心的了。你第一次来看我，难道都没有给我准备什么小礼物吗？给我礼物我就不生你的气了。”", bg: "tut_14_miao.jpg" },
+                    { text: "你想给淼淼什么？", choices: ["拿出【深渊私影的名片】", "拿出【一只笨笨的小熊】"] },
+                    { speaker: "淼淼", text: "（眼睛亮了起来，小心翼翼地接过那个做工粗糙的玩偶，紧紧抱在怀里）“哇……好可爱的小熊，它也是被人抛弃的吗...虽然看起来笨笨的，但我好喜欢……谢谢你。”", sysMsg: "✨ 这件物品稍微治愈了她的心结！🩸 你的心力 +20 | 淼淼治愈度 +10", bg: "tut_15_miao.jpg"},
+                    { text: "💡 【系统提示：物品与治愈机制】\n赠送符合她当前心理状态的物品能提升【治愈度】！该层治愈度满时，你们的关系将发生质变。" , bg: "tut_16_miao.jpg"},
+                    { text: "✅ 新手教程结束。命运的齿轮已开始转动..." }
+                    
+                ],
+                locationsConfig: [
+                    { 
+                        id: 'health', 
+                        name: '城中村劳务集散中心', 
+                        icon: '👷', 
+                        lockedDesc: '巨大的露天空场，停满了破旧的面包车与大巴。到处是蹲在地上等活的苦力，这里是向整座城市输送血肉的泵站。' 
+                    },
+                    { 
+                        id: 'intuition', 
+                        name: '远郊综合商贸批发城', 
+                        icon: '🕵️', 
+                        lockedDesc: '望不到头的铁皮棚屋与巨型仓库区连成一片。大卡车进进出出，装载着整座城市淘汰的电子垃圾、事故车与来路不明的尾货。' 
+                    },
+                    { 
+                        id: 'eq', 
+                        name: '鱼龙混杂的商住综合体', 
+                        icon: '🎭', 
+                        lockedDesc: '楼下的广场上充斥着地推的劣质音响，中间密集的格子间里塞满皮包公司，而直达顶层私人会所的专属电梯则守着黑衣安保。' 
+                    },
+                    { 
+                        id: 'iq', 
+                        name: '高新区外包产业园', 
+                        icon: '🖥️', 
+                        lockedDesc: '几栋毫无生气的灰白写字楼。隔着一楼的落地窗，能看到排队刷脸进闸机的人群，整栋楼的外机发出低沉单调的轰鸣。', 
+                        rejectMsg: '闸机口的保安拦住了你：“没有工牌或者面试短信不能进。园区里都是做IT的，不招临时力工。”' 
+                    },
+                    { 
+                        id: 'hospital', 
+                        name: '康宁特需医疗中心', 
+                        icon: '🏥', 
+                        lockedDesc: '被高大铁艺围栏圈起来的独栋建筑。大门铺着一尘不染的防滑垫，偶尔驶出的高级轿车带起一阵极淡的消毒水味。', 
+                        rejectMsg: '穿着制服的安保人员礼貌但冷硬地挡在门口：“先生，这里是特需预约制就诊区，不允许闲杂人员逗留。找工作请去后勤楼。”' 
+                    },
+                    { 
+                        id: 'corporate', 
+                        name: '环球国金中心大厦', 
+                        icon: '🏢', 
+                        lockedDesc: '令人眩晕的巨型玻璃幕墙直插云霄。旋转门进出的人们西装革履、步伐匆忙，胸前晃动着冷色的工牌挂绳。', 
+                        rejectMsg: '物业前台头也没抬：“没有门禁权限请在外面等。送外卖或者送快递的话，出去左转走地下B2的货梯通道。”' 
+                    },
+                    { id: 'charity', name: '市郊民办儿童福利院', icon: '🕊️', 
+                      lockedDesc: '远离市区的老旧砖房，院墙上的玻璃渣布满灰尘。', 
+                      rejectMsg: '沉重的铁门紧紧锁着，无论你怎么敲打，里面都没有任何回应。你根本找不到进去的路。' }
+                ],
+            }
+        },
+        
+        // 👇 自动皮肤切换器与 Buff 同步器
+        watch: {
+            currentScreen: {
+                immediate: true,
+                handler(newVal) {
+                    // 1. 登录与主菜单
+                    if (['cover', 'auth', 'main_menu', 'tutorial_view'].includes(newVal)) {
+                        this.currentTheme = 'theme-auth';
+                    }
+                    // 2. 所有的白天与打工场景
+                    else if (['day_hub', 'work_list', 'working_loop', 'work_result', 'shop_hub', 'restaurant_view', 'backpack_view', 'pharmacy_view'].includes(newVal))
+                    {
+                        this.currentTheme = 'theme-day-t1';
+                        
+                        // 🌟 魔法在此：进入白天后，分别在第 3秒、6秒、10秒 去悄悄问一下后端：
+                        // “大模型的 Buff 生成好了吗？” 一旦生成好，左上角就会直接蹦出小绿点！
+                        if (newVal === 'day_hub') {
+                            setTimeout(() => this.silentSync(), 3000);
+                            setTimeout(() => this.silentSync(), 6000);
+                            setTimeout(() => this.silentSync(), 10000);
+                        }
+                    } 
+                    // 3. 夜晚场景
+                    else if (['night_hub', 'chat_view', 'gift_view', 'eat_view', 'wound_view'].includes(newVal)) {
+                        if (this.gameState) {
+                            // 👇 优先级最高：如果倒计时激活且 <= 3天，强行覆盖为血色末日主题！
+                            if (this.gameState.doomsday_active && this.gameState.doomsday_days_left <= 3) {
+                                this.currentTheme = 'theme-night-doomsday';
+                            }
+                            // 其次才看物理地点
+                            else if (this.gameState.location === 'apartment') {
+                                this.currentTheme = 'theme-night-t3';
+                            } else if (this.gameState.location === 'hospital') {
+                                this.currentTheme = 'theme-night-hospital';
+                            } else {
+                                this.currentTheme = 'theme-night-t12';
+                            }
+                        } else {
+                            this.currentTheme = 'theme-night-t12';
+                        }
+                    }
+                }
+            },
+            chatHistory: {
+                deep: true,
+                handler(newVal) {
+                    // 只要聊天记录发生变动（你说话了，或者她回复了），就立刻启动一轮智能抓取
+                    if (newVal.length > 0) {
+                        this.startMemoryPoll();
+                    }
+                }
+            },
+        },
+
+        computed: {
+                currentStepData() {
+                    return this.tutorialSteps[this.currentTutorialIndex];
+                },
+
+                formattedTime() {
+                    if (!this.gameState) return "08:00";
+                    let totalMins = 480 + (this.gameState.turn || 0) * 40;
+                    let hours = Math.floor(totalMins / 60);
+                    let mins = totalMins % 60;
+                    return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
+                },
+                // 👇 男主的动画状态机
+                maleSprite() {
+                    if (!this.gameState) return '';
+                    
+                    let energyState = 'low';
+                    if (this.gameState.energy > 120) energyState = 'high'; // 上限200了，阈值调高
+                    else if (this.gameState.energy > 50) energyState = 'mid';
+                    
+                    return `/static/assets/male_t1_${energyState}.gif`;
+                },
+                availableSkills() {
+                    if (!this.gameState || !this.gameState.eff_stats) return [];
+                    return this.skillConfig.filter(skill => {
+                        if (skill.req_stat === 'none') return true; // 无门槛技能
+                        return this.gameState.eff_stats[skill.req_stat] >= skill.req_val;
+                    });
+                },
+                
+                // 👇 女主的动画状态机
+                femaleSprite() {
+                    if (!this.gameState) return '';
+                    
+                    // 基于物理地点解耦立绘：只要还没住进公寓，就一律使用底层的立绘形象
+                    const spriteTier = this.gameState.location === 'apartment' ? 't3' : 't1';
+                    
+                    let emotion = 'neutral';
+                    if (this.lastAttitude === 'happy') {
+                        emotion = 'happy';
+                    } else if (this.lastAttitude === 'unhappy') {
+                        emotion = 'sad';
+                    }
+                    
+                    return `/static/assets/female_${spriteTier}_${emotion}.gif`;
+                },
+                activeBackground() {
+                    // 从当前步开始，倒序往前找，找到离当前最近的一个带有 bg 参数的步骤
+                    for (let i = this.currentTutorialIndex; i >= 0; i--) {
+                        if (this.tutorialSteps[i] && this.tutorialSteps[i].bg) {
+                            return this.tutorialSteps[i].bg;
+                        }
+                    }
+                    return ''; // 如果一直追溯到第0步都没写 bg，就返回空
+                },
+                shopChatScenario() {
+                if (!this.gameState) return {};
+                const tier = this.gameState.current_tier;
+                if (tier === 1) {
+                    return {
+                        player: "你：『老板……这座城市简直像个绞肉机。我拼了命地打工，只想护住那个在私影店里强颜欢笑的女孩。可我连我们明天在哪都不知道。』",
+                        boss: "老板：『绞肉机？你只看到了齿轮上的血肉。这里的繁华，是由无数绝望的叹息驱动的。你要寻找的不是明天的面包，而是直面饥饿的勇气。』\n\n老板停下动作，隐藏在宽檐帽下的目光仿佛实质般刺向你：『告诉我，当你在夜里闭上眼睛，在那无可救药的疲惫深处，你真正惧怕的是什么？』",
+                        options: [
+                            { text: "1. 『是永远还不完的债务和账单。』", correct: false, word: "" },
+                            { text: "2. 『是街头那些毫无尊严的死者。』", correct: false, word: "" },
+                            { text: "3. 『是无论怎么挣扎，都在不断下沉的深渊。』", correct: true, word: "深渊" }
+                        ],
+                        failMsg: ">> 老板那被阴影遮蔽的喉咙里发出一声闷叹：『你只看到了凡人的苦难。去吧，去外面多吹吹冷风。』"
+                    };
+                } else if (tier === 2) {
+                    return {
+                        player: "你：『老板，我的脑子里似乎上了锁……我看着那个女孩，心口就疼得发疯。就好像我曾经拥有过她，又被人生生挖走了一样。我到底是谁？』",
+                        boss: "老板：『记忆是这世上最劣质的伪造品。一剂药水就能将它抹去。但那悬在头顶的隐秘利刃，割不断某种更古老的羁绊。』\n\n老板如金属般低沉的声音在逼仄的房间里回荡：『在那些被抹去的空白岁月里，在虚假的皮囊之下，是什么在替你们记住彼此？』",
+                        options: [
+                            { text: "1. 『是我们在底层互相依偎的同情。』", correct: false, word: "" },
+                            { text: "2. 『是沸腾的血缘，和不灭的共鸣。』", correct: true, word: "血缘" },
+                            { text: "3. 『是那些无法解释的梦境和幻觉。』", correct: false, word: "" }
+                        ],
+                        failMsg: ">> 老板微微摇了摇头：『可怜的雏鸟，你还在用凡人的逻辑去丈量命运。回去再好好看看她吧。』"
+                    };
+                } else {
+                    return {
+                        player: "你：『一切都不对劲……那些写字楼、那些被掩盖的死亡，全都像某种巨大仪式的祭坛。我感觉天空在压下来，有个无法形容的阴影在看着我们。』",
+                        boss: "老板：『嘘——凡人的语言会惊醒云端的捕食者。你终于察觉到了……这不是什么城市，这是一座缓慢榨取神性的磨坊。』\n\n庞大的身影微微前倾，袖口隐约透出黑白相间的粗糙毛发：『既然你已听见了穹顶之上的悲鸣，回答我：在时间被重置之前，天空的主人遭遇了什么？』",
+                        options: [
+                            { text: "1. 『祂们抛弃了世界，陷入了沉睡。』", correct: false, word: "" },
+                            { text: "2. 『祂们被恶魔吞噬，化为了虚无。』", correct: false, word: "" },
+                            { text: "3. 『祂们被折断光翼，向着凡尘坠落。』", correct: true, word: "坠落" }
+                        ],
+                        failMsg: ">> 老板重新坐直身体，将自己藏回黑暗中：『你还没有找回真正的自己。不要让虚假的繁荣蒙蔽了双眼。』"
+                    };
+                }
+            },
+            latestNightUserEntry() {
+                if (!this.chatHistory || this.chatHistory.length === 0) return null;
+                return this.chatHistory[this.chatHistory.length - 1];
+            },
+            latestNightReplyEntry() {
+                if (!this.chatHistory || this.chatHistory.length === 0) return null;
+                const entry = this.chatHistory[this.chatHistory.length - 1];
+                if (!entry || !entry.reply || entry.reply === '...') return null;
+                return entry;
+            }
+        },
+
+        methods: {
+            async ensureNightOptions() {
+                try {
+                    const res = await fetch('/api/get_night_data', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.chatOptions = data.options || [];
+                    }
+                } catch(e) {}
+            },
+            async openNightGiftPanel() {
+                await this.openGift();
+                this.nightOverlay = 'gift';
+            },
+            async openNightFoodPanel() {
+                await this.openEatTogether();
+                this.nightOverlay = 'food';
+            },
+            openNightWoundPanel() {
+                this.nightOverlay = 'wound';
+            },
+            async pushNightHint() {
+                try {
+                    const res = await fetch('/api/get_night_hint', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId })
+                    });
+                    const data = await res.json();
+                    if (data.success && data.hint) {
+                        this.hintMessage = data.hint;
+                    } else {
+                        this.showToast(data.error || '暂时没有可用提示', true);
+                    }
+                } catch (e) {
+                    this.showToast('提示获取失败', true);
+                }
+            },
+            confirmExitNight() {
+                this.showNightExitConfirm = false;
+                this.endNight(false);
+            },
+            scrollPharmacyShelfToBottom() {
+                this.$nextTick(() => {
+                    const panel = this.$refs.pharmacyShelfPanel;
+                    if (panel) {
+                        panel.scrollTop = panel.scrollHeight;
+                    }
+                });
+            },
+            showToast(msg, isError=false) {
+                this.toastMsg = msg;
+                this.toastColor = isError ? 'text-red-500' : 'text-green-400';
+                setTimeout(() => this.toastMsg = '', 3000);
+            },
+
+            // --- 药品店逻辑 ---
+            async fetchPharmacy() {
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/get_pharmacy', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.pharmacyMenu = data.meds;
+                        this.inventoryDetails = data.inventory;
+                        if (data.state) {
+                            this.gameState = data.state;
+                        }
+                        
+                        // 👇 优化：只有在从外面刚进药店时，才默认选中 'shelf'。
+                        // 如果是在药店里面买药导致的刷新，则保持当前停留在哪个标签页不变
+                        if (this.currentScreen !== 'pharmacy_view') {
+                            this.shopTab = 'shelf';
+                            this.pharmacyAskReply = '';
+                            this.currentScreen = 'pharmacy_view';
+                        }
+                    }
+                } catch(e) {}
+                this.isLoading = false;
+            },
+
+            async askHiddenMedicine() {
+                if (this.isLoading) return;
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/ask_hidden_medicine', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.pharmacyAskReply = data.message || '';
+                        if (data.state) {
+                            this.gameState = data.state;
+                        }
+                        if (data.unlocked) {
+                            await this.fetchPharmacy();
+                        }
+                        this.scrollPharmacyShelfToBottom();
+                    } else {
+                        this.showToast(data.error || '药师没有回应。', true);
+                    }
+                } catch (e) {
+                    this.showToast('药师没有回应。', true);
+                }
+                this.isLoading = false;
+            },
+
+            async buyMedicine(medId) {
+                if(this.isLoading) return;
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/buy_medicine', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId, med_id: medId })
+                    });
+                    const data = await res.json();
+                    if(data.success) {
+                        this.gameState = data.state;
+                        this.showToast(data.message);
+                        
+                        // 👇 核心修复：买完药之后，立刻静默重新拉取一次药店数据，同步刷新背包！
+                        this.fetchPharmacy();
+                        
+                    } else this.showToast(data.error, true);
+                } catch(e) {}
+                this.isLoading = false;
+            },
+
+            async useMedicineDay(medKey) {
+                if(this.isLoading) return;
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/use_medicine_day', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId, med_id: medKey })
+                    });
+                    const data = await res.json();
+                    if(data.success) {
+                        this.gameState = data.state;
+                        this.showToast(data.message);
+                        
+                        // 刷新背包 UI (防止吃一盒吞全家的同款 Bug)
+                        const targetIdx = this.inventoryDetails.findIndex(i => i.key === medKey);
+                        if (targetIdx !== -1) {
+                            this.inventoryDetails.splice(targetIdx, 1);
+                        }
+                    } else {
+                        // 如果因为没对应伤口吃药失败，给红色报错
+                        this.showToast(data.error, true); 
+                    }
+                } catch(e) {}
+                this.isLoading = false;
+            },
+
+
+            async pollMemories() {
+                if (!this.userId || (this.currentScreen !== 'chat_view' && this.currentScreen !== 'night_hub' && this.currentScreen !== 'gift_view')) return;
+                
+                try {
+                    const res = await fetch('/api/poll_memories', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId })
+                    });
+                    const data = await res.json();
+                    
+                    if (data.success && data.messages.length > 0) {
+                        const newMsg = data.messages[data.messages.length - 1];
+                        
+                        // 💡 核心优化 1：去重判定！如果这条记忆和上次一模一样，直接无视
+                        if (newMsg !== this.lastSeenMemory) {
+                            this.lastSeenMemory = newMsg;
+                            this.latestMemory = newMsg;
+                            
+                            this.stopMemoryPoll(); // 💡 核心优化 2：既然已经抓到了新记忆，立刻掐断轮询网线，绝不产生多余请求！
+                            
+                            // 8秒后自动隐藏横幅
+                            setTimeout(() => {
+                                if (this.latestMemory === newMsg) {
+                                    this.latestMemory = '';
+                                }
+                            }, 8000);
+                        }
+                    }
+                } catch(e) { /* 静默失败 */ }
+            },
+
+            startMemoryPoll() {
+                this.stopMemoryPoll();
+                this.pollCount = 0; 
+                
+                // 💡 核心优化 3：改为“阻断式轮询”。每 4 秒查一次，最多只查 5 次（20秒）。
+                // 如果 20 秒后大模型还没生成出记忆，就直接放弃，防止空耗性能挂机刷屏。
+                this.memoryPollTimer = setInterval(() => {
+                    this.pollMemories();
+                    this.pollCount++;
+                    if (this.pollCount >= 5) {
+                        this.stopMemoryPoll(); 
+                    }
+                }, 4000); 
+            },
+
+            stopMemoryPoll() {
+                if (this.memoryPollTimer) {
+                    clearInterval(this.memoryPollTimer);
+                    this.memoryPollTimer = null;
+                }
+            },
+
+            // 🌟 8. 展示伤口
+            async showWound(woundId) { 
+                if (this.gameState.night_ap <= 0) return this.showToast('精力不足，改天再说吧', true);
+                if (this.isWaitingReply) return; 
+
+                this.isWaitingReply = true;   
+                this.gameState.night_ap -= 1; 
+                this.hideLatestExchange = false;
+                
+                const userText = this.giftMessages[woundId] || "你看，今天不小心弄的...";
+                const woundObj = this.gameState.wounds.find(w => w.id === woundId);
+                
+                const msgIndex = this.chatHistory.length;
+                this.chatHistory.push({
+                    user: `（展示了伤口：【${woundObj.name}】）${userText}`,
+                    reply: '...', attitude: 'neutral', energy_change: 0, healing_gained: 0, is_gift: false, 
+                    remaining_ap: this.gameState.night_ap 
+                });
+                
+                this.nightOverlay = ''; 
+                this.isLoading = true;            
+                this.scrollToBottom();
+                
+                try {
+                    const res = await fetch('/api/show_wound', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId, wound_id: woundId, user_text: userText })
+                    });
+                    const data = await res.json();
+                    
+                    if (data.success) {
+                        this.gameState = data.state;
+                        this.giftMessages[woundId] = ''; 
+                        
+                        this.chatHistory[msgIndex].reply = data.reply;
+                        this.chatHistory[msgIndex].attitude = data.attitude;
+                        this.lastAttitude = data.attitude;
+                        this.chatHistory[msgIndex].energy_change = data.energy_change;
+                        this.chatHistory[msgIndex].current_energy = data.current_energy;
+                        this.chatHistory[msgIndex].narrative = data.narrative;
+                        this.chatHistory[msgIndex].remaining_ap = data.state.night_ap;
+                        this.chatHistory[msgIndex].xp_gained = data.xp_gained || 0;
+                        if (data.leveled_up) this.showToast('🌟 羁绊加深，你升级了！获得属性点！');
+                        this.scrollToBottom();
+                        if (this.chatOptions.length === 0) this.openChat();
+                        
+                        if (data.is_healed) {
+                            this.showToast('✨ 你的伤口被彻底治愈了！');
+                        }
+                        
+                        if (data.state.night_ap <= 0) {
+                            setTimeout(() => {
+                                if (this.currentScreen === 'night_hub') this.endNight(true);
+                            }, 4000);
+                        }
+                    } else {
+                        this.chatHistory.pop();
+                        this.gameState.night_ap += 1;
+                        this.showToast(data.error, true);
+                        this.nightOverlay = 'wound';
+                    }
+                } catch(e) { 
+                    this.chatHistory.pop();
+                    this.gameState.night_ap += 1;
+                    this.showToast('请求失败', true); 
+                    this.nightOverlay = 'wound';
+                }
+                
+                this.isLoading = false;
+                this.isWaitingReply = false; 
+            },
+
+            scrollToBottom() {
+                // $nextTick 的意思是：等 Vue 把新发的消息画到网页上之后，再执行滚动！
+                this.$nextTick(() => {
+                    const container = this.$refs.chatContainer;
+                    if (container) {
+                        container.scrollTop = container.scrollHeight;
+                    }
+                });
+            },
+            
+            // ==========================================
+            // 发送登录请求给 Python 后端
+            // ==========================================
+            async login() {
+                if(!this.email || !this.password) return this.showToast('邮箱密码不能为空', true);
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email: this.email, password: this.password })
+                    });
+                    const data = await res.json();
+                    if(data.success) {
+                        this.userId = data.user_id; // 👈 【关键修复】存下后端传回来的真实玩家ID！
+                        this.balance_pts = data.balance_pts;
+                        this.currentScreen = 'main_menu';
+                        this.showToast('登录成功');
+                    } else {
+                        this.showToast(data.error, true);
+                    }
+                } catch(e) {
+                    this.showToast('服务器连接失败', true);
+                }
+                this.isLoading = false;
+            },
+            
+            // ==========================================
+            // 发送注册请求给 Python 后端
+            // ==========================================
+            async register() {
+                if(!this.email || !this.password) return this.showToast('邮箱密码不能为空', true);
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/register', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email: this.email, password: this.password })
+                    });
+                    const data = await res.json();
+                    if(data.success) {
+                        this.userId = data.user_id; // 👈 【关键修复】存下后端传回来的真实玩家ID！
+                        this.balance_pts = data.balance_pts;
+                        this.currentScreen = 'main_menu';
+                        this.showToast('注册成功，获得初始积分！');
+                    } else {
+                        this.showToast(data.error, true);
+                    }
+                } catch(e) {
+                    this.showToast('服务器连接失败', true);
+                }
+                this.isLoading = false;
+            },
+            
+            logout() {
+                // 终极修复：不再手动清空变量，直接强制刷新页面！
+                // 这样能 100% 阻断上一局游戏的“剧本污染”和“状态残留”
+                window.location.reload();
+            },
+
+            // ==========================================
+            // 开始游戏 / 读档
+            // ==========================================
+            async startGame(isNew) {
+                // 发车前强行拦截！
+                if (!this.userId) {
+                    this.showToast('严重错误：丢失账号神经链接(userId为空)！请重新登录。', true);
+                    this.logout();
+                    return;
+                }
+
+                this.isLoading = true;
+                const endpoint = isNew ? '/api/new_game' : '/api/load_game';
+                
+                try {
+                    const res = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId }) 
+                    });
+                    
+                    if (!res.ok) {
+                        throw new Error(`后端返回了错误状态码: ${res.status}`);
+                    }
+                    
+                    const data = await res.json();
+                    
+                    if (data.success) {
+                        this.loadGameError = ''; // 成功则清空报错
+                        this.gameState = data.state; 
+                        
+                        if (isNew) {
+                            this.currentTutorialIndex = 0;
+                            this.currentScreen = 'tutorial_view';
+                        } else {
+                            this.currentTheme = 'theme-day-t1'; // 👈 统一使用赛博青白天主题
+                            this.currentScreen = 'day_hub'; 
+                        }
+                    } else {
+                        if (!isNew) {
+                            // 👇 终极修复：强制类型校验，确保绝对能显示出错误文字！
+                            const errorMsg = (data && data.error && typeof data.error === 'string' && data.error.trim() !== '') 
+                                             ? data.error 
+                                             : '未检测到存档记录，请先开启新游戏。';
+                            this.loadGameError = errorMsg;
+                            setTimeout(() => { this.loadGameError = ''; }, 3000);
+                        } else {
+                            this.showToast(data.error || '开启新游戏失败', true);
+                        }
+                    }
+                } catch(e) {
+                    this.showToast(`网络链接断开: ${e.message}`, true);
+                }
+                this.isLoading = false;
+            },
+
+            // ==========================================
+            // 打工系统交互逻辑
+            // ==========================================
+
+            // 🌟 1. 拉取职业列表 (入口拦截)
+            async fetchWorkList() {
+                if (this.isLoading) return; 
+                
+                // 🛑 核心拦截：工时耗尽，禁止进入劳务市场
+                if (this.gameState && this.gameState.turn >= 18) {
+                    this.showToast('夜深了，街头的包工头和中介早已不见踪影，明天请早吧。', true);
+                    return;
+                }
+                
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/get_jobs', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.availableJobs = data.jobs;
+                        this.currentScreen = 'work_list';
+                    } else {
+                        this.showToast(data.error || '获取失败', true);
+                    }
+                } catch(e) { 
+                    this.showToast('后端链路异常', true); 
+                }
+                this.isLoading = false;
+            },
+
+            // 🌟 2. 确认接单 (二次拦截防卡 Bug)
+            async startJob(jobId) {
+                if (this.isLoading) return;
+                
+                // 🛑 二次拦截：如果玩家卡在界面里等到了天黑
+                if (this.gameState && this.gameState.turn >= 18) {
+                    this.showToast('太晚了，场地已经关闭，保安把你赶了出来。', true);
+                    this.currentScreen = 'day_hub';
+                    return;
+                }
+                
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/start_job', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId, job_id: jobId })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.gameState = data.state;
+                        this.workLogs = []; 
+                        this.currentScreen = 'working_loop';
+                    } else this.showToast(data.error, true);
+                } catch(e) { this.showToast('接单失败', true); }
+                this.isLoading = false;
+            },
+
+            // 🌟 3. 执行每一步打工循环 
+            async doJobStep() {
+                if (this.isLoading) return;
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/do_job_step', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.gameState = data.state;
+                        
+                        if (data.type === 'event') {
+                            this.currentEvent = data.event_data;
+                            this.isLoading = false;
+                            return; 
+                        }
+                        
+                        this.workLogs.push({
+                            step: data.step, msg: data.msg, money: data.money,
+                            prof_gain: data.prof_gain, xp_gain: data.xp_gain,
+                            hunger_lost: data.hunger_lost, energy_lost: data.energy_lost,
+                            is_exhausted: data.is_exhausted
+                        });
+                        if (data.leveled_up) this.showToast('🌟 经验值满，你升级了！获得属性点！');
+                        this.$nextTick(() => {
+                            const bottom = document.getElementById('log-bottom');
+                            if (bottom) bottom.scrollIntoView({ behavior: "smooth" });
+                        });
+                        
+                        // 🛑 删除了 this.checkTimeLimit();
+                        
+                    } else this.showToast(data.error, true);
+                } catch(e) { this.showToast('执行失败', true); }
+                this.isLoading = false;
+            },
+
+            // 🌟 7. 玩家看完结局后，关闭弹窗，回到普通工作循环
+            closeEventResult() {
+                this.currentEvent = null;
+                this.eventResultMsg = '';
+                this.$nextTick(() => {
+                    const bottom = document.getElementById('log-bottom');
+                    if (bottom) bottom.scrollIntoView({ behavior: "smooth" });
+                });
+                
+                // 🛑 删除了 this.checkTimeLimit();
+            },
+
+            // 🌟 6. 提交玩家对事件的选择
+            async resolveJobEvent(optionIdx) {
+                if (this.isLoading) return;
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/resolve_job_event', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId, event_id: this.currentEvent.id, option_idx: optionIdx })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.gameState = data.state;
+                        // 把结局文本存起来，触发结局界面弹窗
+                        this.eventResultMsg = data.msg; 
+                        
+                        // 把事件结算的属性同样悄悄塞进日志流里
+                        this.workLogs.push({
+                            step: data.step, msg: "【事件结算】" + data.msg, money: data.money,
+                            prof_gain: data.prof_gain, xp_gain: data.xp_gain,
+                            hunger_lost: data.hunger_lost, energy_lost: data.energy_lost,
+                            is_exhausted: data.is_exhausted
+                        });
+                        if (data.leveled_up) this.showToast('🌟 经验值满，你升级了！');
+                        if (data.is_promo) this.showToast('🚀 职位晋升成功！前往新阶层！');
+                        
+                    } else this.showToast(data.error, true);
+                } catch(e) { this.showToast('结算失败', true); }
+                this.isLoading = false;
+            },
+
+            // 🌟 4. 属性加点
+            async upgradeStat(statName) {
+                if (this.isLoading) return;
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/upgrade_stat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId, stat_name: statName })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.gameState = data.state;
+                        this.showToast(data.message);
+                    } else this.showToast(data.error, true);
+                } catch(e) { this.showToast('升级请求失败', true); }
+                this.isLoading = false;
+            },
+
+            // 🌟 5. 退出打工循环 (重构为游戏内弹窗)
+            async quitJob() {
+                if (this.isLoading) return;
+                
+                // 如果是没干完 6 步中途退出，拉起游戏内的自定义弹窗！
+                if (this.gameState.job_step > 0 && this.gameState.job_step < 6) {
+                    this.showQuitConfirm = true; 
+                    return;
+                }
+                
+                this.executeQuitJob(); // 如果是干完了，直接走结算
+            },
+
+            // 真正执行网络请求的退工方法
+            async executeQuitJob() {
+                this.showQuitConfirm = false; // 关闭弹窗
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/quit_job', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.gameState = data.state;
+                        if (data.penalty > 0) this.showToast(data.message, true);
+                        else this.showToast(data.message); 
+                        
+                        this.currentScreen = 'day_hub'; 
+                    } else this.showToast(data.error, true);
+                } catch(e) { this.showToast('退出失败', true); }
+                this.isLoading = false;
+            },
+
+            // ==========================================
+            // 商店系统交互逻辑 (拆分版)
+            // ==========================================
+            async fetchGiftShop() {
+                if (this.isLoading) return;
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/get_gift_shop', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.gameState = data.state;
+                        this.shopShelf = data.shelf;
+                        this.inventoryDetails = data.inventory;
+                        this.shopTab = 'shelf';
+                        this.currentScreen = 'gift_shop_view'; 
+                    } else this.showToast(data.error, true);
+                } catch(e) { this.showToast('获取礼品店失败', true); }
+                this.isLoading = false;
+            },
+
+            async fetchMysteryShop() {
+                if (this.isLoading) return;
+                this.isLoading = true;
+                this.shopChatResult = '';
+                this.mysteryChatInput = '';
+                this.mysteryChatQuestion = '';
+                this.mysteryChatLogs = [];
+                this.mysteryQuestionShown = false;
+                this.mysteryChatRoundsLeft = 3;
+                this.mysteryChatFinished = false;
+                try {
+                    const res = await fetch('/api/get_mystery_shop', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.gameState = data.state;
+                        this.shopShelf = data.shelf;
+                        this.inventoryDetails = data.inventory;
+                        this.isMysteryLocked = data.is_locked; // 👈 接收后端的门禁状态
+                        if (data.mystery_chat_state) {
+                            this.mysteryChatRoundsLeft = data.mystery_chat_state.rounds_left ?? 3;
+                            this.mysteryChatQuestion = data.mystery_chat_state.question || '';
+                            this.mysteryChatFinished = !!(data.mystery_chat_state.solved_today || data.mystery_chat_state.exhausted_today);
+                            this.mysteryChatLogs = (data.mystery_chat_state.history || []).map(h => ({
+                                user: h.user || '',
+                                reply: h.boss_reply || '',
+                                question: h.question || ''
+                            }));
+                            this.mysteryQuestionShown = this.mysteryChatLogs.some(log => !!log.question);
+                        }
+                        this.shopTab = 'shelf';
+                        this.currentScreen = 'mystery_shop_view'; 
+                    } else this.showToast(data.error, true);
+                } catch(e) { this.showToast('获取神秘商店失败', true); }
+                this.isLoading = false;
+            },
+
+            async buyItem(index, shopType) {
+                try {
+                    const res = await fetch('/api/buy_item', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId, item_idx: index, shop_type: shopType })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.showToast(data.message);
+                        if (shopType === 'gift') this.fetchGiftShop();
+                        else this.fetchMysteryShop();
+                    } else this.showToast(data.error, true);
+                } catch(e) { this.showToast('购买请求失败', true); }
+            },
+
+            async refreshShop() {
+                try {
+                    const res = await fetch('/api/refresh_shop', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.showToast(data.message); // 使用后端的文案
+                        this.fetchGiftShop();
+                    } else this.showToast(data.error, true);
+                } catch(e) { this.showToast('刷新请求失败', true); }
+            },
+
+            async submitShopChat() {
+                const userText = (this.mysteryChatInput || '').trim();
+                if (!userText) return;
+                if (this.mysteryChatFinished) {
+                    this.showToast('老板今日已不再开口。', true);
+                    return;
+                }
+                // 发送即显示：先把用户消息插入聊天框，老板回复稍后回填
+                const msgIndex = this.mysteryChatLogs.length;
+                this.mysteryChatLogs.push({
+                    user: userText,
+                    reply: '...',
+                    question: ''
+                });
+                this.mysteryChatInput = '';
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/mystery_chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId, user_text: userText })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.gameState = data.state;
+                        this.mysteryChatLogs[msgIndex].reply = data.reply || '';
+                        // 题目只弹一次：仅在老板首次出题时展示
+                        if (data.question && !this.mysteryQuestionShown) {
+                            this.mysteryChatLogs[msgIndex].question = data.question;
+                            this.mysteryQuestionShown = true;
+                        }
+                        this.mysteryChatQuestion = data.question || '';
+                        if (typeof data.rounds_left === 'number') {
+                            this.mysteryChatRoundsLeft = data.rounds_left;
+                        }
+                        this.mysteryChatFinished = !!data.is_finished;
+                        if (data.is_correct) {
+                            this.showToast('老板认可了你的回答，神秘货架多出了一件物品。');
+                            this.fetchMysteryShop();
+                        }
+                    } else {
+                        this.mysteryChatLogs[msgIndex].reply = '（会话中断）';
+                        this.showToast(data.error, true);
+                    }
+                } catch(e) { this.showToast('沟通失败', true); }
+                this.isLoading = false;
+            },
+
+            // 完美的离开文案
+            leaveShop() {
+                this.showToast("老板拉了拉宽大的帽檐：『去吧。黑夜的尽头，才是我们该去的地方。』\n你推开门，回到了城市的喧嚣中。");
+                this.currentScreen = 'day_hub';
+            },
+            // 👇 新增：静默拉取最新状态（不会有任何弹窗和 loading）
+            async silentSync() {
+                if (!this.userId) return;
+                try {
+                    const res = await fetch('/api/sync_state', {
+                        method: 'POST', 
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId })
+                    });
+                    const data = await res.json();
+                    if (data.success && data.state) {
+                        // 重点：如果同步到了新 Buff，给玩家一个提示
+                        const oldBuffCount = Object.keys(this.gameState.buffs || {}).length;
+                        const newBuffCount = Object.keys(data.state.buffs || {}).length;
+                        
+                        this.gameState = data.state; 
+
+                        if (newBuffCount > oldBuffCount) {
+                            this.showToast("✨ 昨夜的羁绊已化作新的力量...");
+                        }
+                    }
+                } catch(e) {}
+            },
+            // ==========================================
+            // 黑夜陪伴系统
+            // ==========================================
+            async goToNight() {
+                if (this.isLoading) return;
+                this.showToast('🍔 日常食物消耗，饥饿值 -30');
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/go_to_night', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId })
+                    });
+                    const data = await res.json();
+                    
+                    if (data.success) {
+                        this.gameState = data.state;
+                        this.chatHistory = []; 
+                        this.latestMemory = '';
+                        if (this.gameState.withdraw_alerts && this.gameState.withdraw_alerts.length > 0) {
+                            setTimeout(() => {
+                                this.showToast(this.gameState.withdraw_alerts.join('\n'), true);
+                            }, 800); 
+                        }
+                        // 👇 优先判断是否遭遇梦魇！如果遭遇，强制跳转战斗
+                        this.tutorialSteps = data.event_script;
+                        this.currentTutorialIndex = 0;
+                        
+                        if (data.is_combat) {
+                            this.afterStoryAction = 'combat';
+                            this.skillConfig = data.skills;
+                        } else if (data.can_enter) {
+                            this.afterStoryAction = 'force_night_enter'; 
+                        } else {
+                            this.afterStoryAction = data.is_game_over ? 'game_over' : 'new_day';
+                        }
+                        
+                        this.currentScreen = 'tutorial_view';
+                    } else this.showToast(data.error, true);
+                } catch(e) { this.showToast('无法进入黑夜', true); }
+                this.isLoading = false;
+            },
+
+            async openChat() {
+                this.isLoading = true;
+                await this.ensureNightOptions();
+                this.isLoading = false;
+            },
+
+            async sendChat(text) {
+                // 👇 1. 核心修复：加上 this.isWaitingReply 拦截，等待回复时按钮失效！
+                const cleanText = (text || '').trim();
+                if (!cleanText || this.gameState.night_ap <= 0 || this.isWaitingReply) return;
+                
+                this.isWaitingReply = true;   // 立刻上锁
+                this.gameState.night_ap -= 1; // 乐观机制：立刻在前端扣除精力！
+                this.hideLatestExchange = false;
+                this.hintMessage = '';
+
+                const msgIndex = this.chatHistory.length;
+                // 👇 2. 占位符直接挂上刚刚扣完后的最新 AP
+                this.chatHistory.push({ user: cleanText, reply: '...', attitude: 'neutral', energy_change: 0, remaining_ap: this.gameState.night_ap });
+                this.chatInput = '';
+                this.scrollToBottom();
+                
+                try {
+                    const res = await fetch('/api/send_chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId, user_text: cleanText })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.gameState = data.state;
+                        this.chatHistory[msgIndex].reply = data.reply;
+                        this.chatHistory[msgIndex].attitude = data.attitude;
+                        this.lastAttitude = data.attitude;
+                        this.chatHistory[msgIndex].energy_change = data.energy_change;
+                        this.chatHistory[msgIndex].current_energy = data.current_energy;
+                        this.chatHistory[msgIndex].narrative = data.narrative;
+                        this.chatHistory[msgIndex].remaining_ap = data.state.night_ap; // 兜底对齐后端
+                        this.chatHistory[msgIndex].xp_gained = data.xp_gained || 0;
+                        if (data.leveled_up) this.showToast('🌟 羁绊加深，你升级了！获得属性点！');
+                        this.scrollToBottom();
+                        this.openChat();
+                        
+                        if (data.state.night_ap <= 0) {
+                            setTimeout(() => {
+                                if (this.currentScreen === 'night_hub') this.endNight(true);
+                            }, 4000);
+                        }
+                    } else {
+                        this.chatHistory.pop(); // 报错了就把刚才玩家的话撤回
+                        this.gameState.night_ap += 1; // 报错撤回精力
+                        this.showToast(data.error, true);
+                    }
+                } catch(e) {
+                    this.chatHistory.pop();
+                    this.gameState.night_ap += 1; // 报错撤回精力
+                    this.showToast('消息发送失败', true);
+                }
+                this.isWaitingReply = false; // 解锁
+            },
+
+            // ==========================================
+            // 送礼与升阶系统
+            // ==========================================
+            async openGift() {
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/get_gift_data', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.inventoryDetails = data.inventory;
+                    } else this.showToast(data.error, true);
+                } catch(e) { this.showToast('无法翻找背包', true); }
+                this.isLoading = false;
+            },
+
+            async sendGift(itemKey) { 
+                if (this.gameState.night_ap <= 0) return this.showToast('精力不足，改天再送吧', true);
+                
+                // 👇 修复 1：送礼前也先检查是否正在等待回复，防连点
+                if (this.isWaitingReply) return; 
+
+                this.isWaitingReply = true;   // 立刻上锁
+                this.gameState.night_ap -= 1; // 乐观机制：立刻在前端扣除精力！
+                this.hideLatestExchange = false;
+                
+                const userText = this.giftMessages[itemKey] || "这个送给你...";
+                const itemObj = this.inventoryDetails.find(i => i.key === itemKey);
+                const itemNameDisplay = itemObj ? itemObj.name : "礼物";
+                
+                // 1. 立即切界面！将玩家行为上屏，用 '...' 模拟淼淼正在打字
+                const msgIndex = this.chatHistory.length;
+                this.chatHistory.push({
+                    user: `（拿出【${itemNameDisplay}】）${userText}`,
+                    reply: '...', attitude: 'neutral', energy_change: 0, healing_gained: 0, is_gift: true, 
+                    // 👇 修复 2：不要再减 1 了，上面已经扣过了，直接显示当前 AP 即可！
+                    remaining_ap: this.gameState.night_ap 
+                });
+                
+                this.nightOverlay = ''; 
+                this.isLoading = true;            
+                this.scrollToBottom();
+                
+                try {
+                    const res = await fetch('/api/send_gift', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ 
+                            user_id: this.userId, 
+                            item_name: itemKey, 
+                            user_text: userText
+                        })
+                    });
+                    const data = await res.json();
+                    
+                    if (data.success) {
+                        this.gameState = data.state;
+                        const targetIdx = this.inventoryDetails.findIndex(i => i.key === itemKey);
+                        if (targetIdx !== -1) {
+                            this.inventoryDetails.splice(targetIdx, 1);
+                        }
+                        this.giftMessages[itemKey] = ''; 
+                        
+                        // 2. 拿到回复后，替换占位的 '...' (绝不弹窗！)
+                        this.chatHistory[msgIndex].reply = data.reply;
+                        this.chatHistory[msgIndex].attitude = data.attitude;
+                        this.lastAttitude = data.attitude;
+                        this.chatHistory[msgIndex].energy_change = data.energy_change;
+                        this.chatHistory[msgIndex].base_energy = data.base_energy || 0;
+                        this.chatHistory[msgIndex].item_energy = data.item_energy || 0;
+                        this.chatHistory[msgIndex].current_energy = data.current_energy;
+                        this.chatHistory[msgIndex].healing_gained = data.healing_gained || 0;
+                        this.chatHistory[msgIndex].current_healing = data.current_healing || 0;
+                        this.chatHistory[msgIndex].narrative = data.narrative;
+                        this.chatHistory[msgIndex].remaining_ap = data.state.night_ap; // 兜底对齐后端真实数据
+                        this.chatHistory[msgIndex].xp_gained = data.xp_gained || 0;
+                        if (data.leveled_up) this.showToast('🌟 羁绊加深，你升级了！获得属性点！');
+                        this.latestMemory = data.memory_msg || ''; 
+                        
+                        this.scrollToBottom();
+                        
+                        if (this.chatOptions.length === 0) this.openChat();
+                        
+                        // 3. 触发升阶演出：停留2.5秒看完回复后，再拉起黑幕
+                        if (data.event_script && data.event_script.length > 0) {
+                            this.tutorialSteps = data.event_script; 
+                            this.currentTutorialIndex = 0;
+                            this.afterStoryAction = data.is_game_cleared ? 'game_clear' : 'tier_up';
+                            
+                            setTimeout(() => {
+                                this.currentScreen = 'tutorial_view'; 
+                            }, 2500);
+                        }
+                        else if (data.state.night_ap <= 0) {
+                            setTimeout(() => {
+                                if (this.currentScreen === 'night_hub') this.endNight(true);
+                            }, 4000);
+                        }
+                    } else {
+                        // 报错处理：撤回假消息并提示
+                        this.chatHistory.pop();
+                        this.gameState.night_ap += 1; // 👇 修复 3：送礼失败时撤回扣掉的精力
+                        this.showToast(data.error, true);
+                        this.nightOverlay = 'gift';
+                    }
+                } catch(e) { 
+                    this.chatHistory.pop();
+                    this.gameState.night_ap += 1; // 👇 修复 3：送礼失败时撤回扣掉的精力
+                    this.showToast('网络波动，送礼失败', true); 
+                    this.nightOverlay = 'gift';
+                }
+                
+                this.isLoading = false;
+                this.isWaitingReply = false; // 👇 修复 4：送完礼物必须解锁！！！否则永远没法聊天
+            },
+
+            // 👇 接收 isPassive 参数，默认是主动点击的(false)
+            async endNight(isPassive = false) {
+                if (this.isEndingNight) return; // 防连点
+                this.isEndingNight = true;
+                
+                // 🛑 终极核心修复：在发送跨天请求前，立刻拔掉背景轮询的网线！
+                // 绝不让它在跨天和进入战斗时趁机读写数据库！
+                this.stopMemoryPoll(); 
+                
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/end_night', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId, is_passive: isPassive }) 
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.gameState = data.state;
+                        this.tutorialSteps = data.event_script; 
+                        this.currentTutorialIndex = 0;
+                        
+                        if (data.is_combat) {
+                            this.afterStoryAction = 'combat'; 
+                            this.skillConfig = data.skills; 
+                        } else {
+                            this.afterStoryAction = data.is_alive ? 'new_day' : 'game_over';
+                        }
+                        this.currentScreen = 'tutorial_view'; 
+                    }
+                    else this.showToast(data.error, true);
+                } catch(e) { this.showToast('跨天结算失败', true); }
+                
+                this.isLoading = false;
+                this.isEndingNight = false;
+            },
+
+            // 确保在 data() 的 return 里加上了这个变量： afterStoryAction: '',
+            
+            async nextTutorialStep(choiceText) { 
+                if (this.isLoading) return; 
+                
+                const currentStep = this.currentStepData;
+                if (currentStep && currentStep.memoryMsg) {
+                    this.showToast('淼淼默默记住了：' + currentStep.memoryMsg);
+                }
+
+                // 👇 【关键修复】：必须是一字不差的动作，不能只包含“名片”两个字！
+                if (typeof choiceText === 'string' && choiceText === '拿出【深渊私影的名片】') {
+                    this.tutorialSteps.splice(this.currentTutorialIndex + 1, 0, 
+                        { speaker: "淼淼", text: "“呀！你从哪里弄来的这个？（她羞得捂住脸）快拿走快拿走，上面的照片拍得好奇怪，我自己都没见过……”" , bg: "tut_17_miao.jpg" },
+                        { text: ">> (这件物品并没有改善她的心情，也许应该换个东西)", choices: ["拿出【一只毛绒小熊】"] }
+                    );
+                }
+
+                if (this.currentTutorialIndex < this.tutorialSteps.length - 1) {
+                    this.currentTutorialIndex++;
+                    
+                    const newStep = this.currentStepData;
+                    if (newStep.theme) {
+                        this.currentTheme = newStep.theme;
+                    }
+                    
+                } else {
+                    // --- 剧本播完导航 ---
+                    if (this.afterStoryAction === 'combat') {
+                        // 剧情播完，直接跌入梦魇！
+                        this.currentScreen = 'combat_view';
+                        this.currentTheme = 'theme-nightmare';
+                        this.combatLogs = [...this.gameState.combat_state.logs];
+                        this.combatOverResult = '';
+                    }
+                    else if (this.afterStoryAction === 'game_clear' || this.afterStoryAction === 'game_over') {
+                        this.logout(); 
+                    } 
+                    else if (this.afterStoryAction === 'tier_up') {
+                        this.currentScreen = 'night_hub';
+                    }
+                    else if (this.afterStoryAction === 'force_night_enter') {
+                        this.currentTheme = this.gameState.current_tier === 3 ? 'theme-night-t3' : 'theme-night-t12';
+                        this.currentScreen = 'night_hub';
+                        this.startMemoryPoll();
+                        this.lastAttitude = 'neutral';
+                    }
+                    else if (this.afterStoryAction === 'new_day') {
+                        this.currentTheme = 'theme-day-t1'; // 👈 统一主题
+                        this.currentScreen = 'day_hub';
+                    }
+                    else if (this.afterStoryAction === 'force_night') {
+                        this.goToNight();
+                    }
+                    else {
+                        this.isLoading = true;
+                        try {
+                            const res = await fetch('/api/finish_tutorial', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ user_id: this.userId })
+                            });
+                            const data = await res.json();
+                            if (data.success) {
+                                this.gameState = data.state;
+                                this.currentTheme = 'theme-night-t12'; // 确保教程结束进包厢是紫粉色
+                                this.currentScreen = 'night_hub'; 
+                                this.startMemoryPoll(); 
+                            }
+                        } catch(e) { this.showToast('结算失败', true); }
+                        this.isLoading = false;
+                    }
+                }
+            },
+
+            // --- 餐饮与背包逻辑 ---
+            async fetchRestaurant() {
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/get_restaurant', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.restaurantMenu = data.foods;
+                        this.inventoryDetails = data.inventory;
+                        
+                        // 👇 优化：只有从主街刚进入餐饮店时，才默认选中 'shelf' (菜单)。
+                        // 如果是在店里买饭导致的刷新，则保持当前标签页不变
+                        if (this.currentScreen !== 'restaurant_view') {
+                            this.shopTab = 'shelf'; 
+                            this.currentScreen = 'restaurant_view';
+                        }
+                    }
+                } catch(e) {}
+                this.isLoading = false;
+            },
+
+            async buyFood(foodId) {
+                if(this.isLoading) return;
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/buy_food', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId, food_id: foodId })
+                    });
+                    const data = await res.json();
+                    if(data.success) {
+                        this.gameState = data.state;
+                        this.showToast(data.message);
+                        
+                        // 👇 核心修复：买完食物后，立刻静默重新拉取一次数据，同步刷新背包！
+                        this.fetchRestaurant();
+                        
+                    } else this.showToast(data.error, true);
+                } catch(e) {}
+                this.isLoading = false;
+            },
+
+            async openBackpack() {
+                // 借用 get_gift_data 接口拉取背包信息
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/get_gift_data', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.inventoryDetails = data.inventory;
+                        this.currentScreen = 'backpack_view';
+                    }
+                } catch(e){}
+                this.isLoading = false;
+            },
+
+            async useFoodDay(foodKey) {
+                if(this.isLoading) return;
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/use_food_day', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId, food_id: foodKey })
+                    });
+                    const data = await res.json();
+                    if(data.success) {
+                        this.gameState = data.state;
+                        this.showToast(data.message);
+                        // 刷新背包 UI：精确找到同名食物的第一个索引，只删掉这一个
+                        const targetIdx = this.inventoryDetails.findIndex(i => i.key === foodKey);
+                        if (targetIdx !== -1) {
+                            this.inventoryDetails.splice(targetIdx, 1);
+                        }
+                    } else this.showToast(data.error, true);
+                } catch(e) {}
+                this.isLoading = false;
+            },
+
+            // --- 夜晚一起吃逻辑 ---
+            async openEatTogether() {
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/get_gift_data', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        // 只过滤出 type 为 food 的物品
+                        this.foodList = data.inventory.filter(i => i.type === 'food');
+                    }
+                } catch(e) {}
+                this.isLoading = false;
+            },
+
+            async eatTogether(foodKey) {
+                if (this.gameState.night_ap <= 0) return this.showToast('精力不足', true);
+                if (this.isWaitingReply) return; 
+
+                this.isWaitingReply = true;   
+                this.gameState.night_ap -= 1; 
+                this.hideLatestExchange = false;
+                
+                const userText = this.giftMessages[foodKey] || "快吃吧，还热着呢。";
+                const foodObj = this.foodList.find(w => w.key === foodKey);
+                
+                const msgIndex = this.chatHistory.length;
+                this.chatHistory.push({
+                    user: `（和你一起分食了【${foodObj.name}】）${userText}`,
+                    reply: '...', attitude: 'neutral', energy_change: 0, hunger_recovered: 0, is_gift: false, 
+                    remaining_ap: this.gameState.night_ap 
+                });
+                
+                this.nightOverlay = ''; 
+                this.isLoading = true;            
+                this.scrollToBottom();
+                
+                try {
+                    const res = await fetch('/api/eat_together', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId, food_id: foodKey, user_text: userText })
+                    });
+                    const data = await res.json();
+                    
+                    if (data.success) {
+                        this.gameState = data.state;
+                        this.giftMessages[foodKey] = ''; 
+                        
+                        this.chatHistory[msgIndex].reply = data.reply;
+                        this.chatHistory[msgIndex].attitude = data.attitude;
+                        this.lastAttitude = data.attitude;
+                        this.chatHistory[msgIndex].energy_change = data.energy_change;
+                        this.chatHistory[msgIndex].current_energy = data.current_energy;
+                        this.chatHistory[msgIndex].narrative = data.narrative;
+                        this.chatHistory[msgIndex].remaining_ap = data.state.night_ap;
+                        
+                        // 👇 记录饿意恢复显示
+                        this.chatHistory[msgIndex].hunger_recovered = data.hunger_recovered;
+                        this.chatHistory[msgIndex].xp_gained = data.xp_gained || 0;
+                        if (data.leveled_up) this.showToast('🌟 羁绊加深，你升级了！获得属性点！');
+                        this.scrollToBottom();
+                        if (this.chatOptions.length === 0) this.openChat();
+                        
+                    } else {
+                        this.chatHistory.pop();
+                        this.gameState.night_ap += 1;
+                        this.showToast(data.error, true);
+                        this.nightOverlay = 'food';
+                    }
+                } catch(e) {}
+                
+                this.isLoading = false;
+                this.isWaitingReply = false; 
+            },
+
+            // ==========================================
+            // 梦魇战斗系统交互
+            // ==========================================
+            async executeCombatAction(skillId) {
+                if (this.isLoading || this.combatOverResult || this.isEnemyTurn) return;
+                this.isLoading = true;
+                
+                try {
+                    const res = await fetch('/api/combat_action', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId, skill_id: skillId })
+                    });
+                    
+                    // 🛡️ 照妖镜 1：如果是 Python 后端崩溃抛出 500 错误，直接拦截并显示状态码！
+                    if (!res.ok) {
+                        throw new Error(`后端引擎崩溃 (状态码: ${res.status})，请查看 Python 控制台报错！`);
+                    }
+
+                    const data = await res.json();
+                    
+                    // 如果后端返回逻辑错误 (如 AP不足、未知技能)
+                    if (!data.success) {
+                        this.showToast(data.error || '战斗逻辑异常', true);
+                        this.isLoading = false;
+                        return;
+                    }
+
+                    // 正常执行战斗日志更新
+                    this.gameState = data.state;
+                    if (data.logs && data.logs.length > 0) {
+                        this.combatLogs.push(...data.logs);
+                        this.scrollToBottomLogs();
+                    }
+
+                    if (data.status === 'win') {
+                        this.combatEndMsg = data.reward_msg || '战斗胜利！'; 
+                        setTimeout(() => { this.combatOverResult = 'win'; }, 1500);
+                    } else if (data.status === 'ongoing' && this.gameState.combat_state.player_ap <= 0) {
+                        this.triggerEnemyTurn();
+                    }
+                    
+                } catch(e) { 
+                    // 🛡️ 照妖镜 2：如果是 JS 内部出错或网络中断，把极其具体的报错信息印在屏幕上！
+                    console.error("【战斗底层异常】:", e);
+                    this.showToast(`系统异常: ${e.message}`, true); 
+                }
+                
+                this.isLoading = false;
+            },
+
+            // 👇 新增：处理敌方回合演出与数据请求
+            async triggerEnemyTurn() {
+                this.isEnemyTurn = true; // 拉起红色的“敌方回合”遮罩
+                this.combatLogs.push("\n⏳ 怪物正在逼近...");
+                this.scrollToBottomLogs();
+                
+                // 强制等待 1.5 秒，给玩家充分的视觉反馈！
+                setTimeout(async () => {
+                    try {
+                        const res = await fetch('/api/enemy_turn', {
+                            method: 'POST', headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ user_id: this.userId })
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            this.gameState = data.state;
+                            this.combatLogs.push(...data.logs);
+                            this.scrollToBottomLogs();
+                            
+                            if (data.status === 'lose') {
+                                this.combatEndMsg = data.penalty_msg || '战斗失败！'; // 👈 存下失败提示
+                                setTimeout(() => { this.combatOverResult = 'lose'; }, 1500);
+                            }
+                        }
+                    } catch(e) { this.showToast('敌方回合获取失败', true); }
+                    
+                    this.isEnemyTurn = false; // 隐藏遮罩，交还控制权
+                }, 1500);
+            },
+            
+            scrollToBottomLogs() {
+                this.$nextTick(() => {
+                    const container = document.getElementById('combat-logs');
+                    if (container) container.scrollTop = container.scrollHeight;
+                });
+            },
+
+            async proceedToDayAfterCombat() {
+                this.isLoading = true;
+                try {
+                    const res = await fetch('/api/combat_to_day', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_id: this.userId })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        this.gameState = data.state;
+                        if (!data.is_alive) { this.logout(); return; } // 流血过多直接死亡
+                        
+                        // 切换回白天主题
+                        this.currentTheme = 'theme-day-t1'; // 👈 统一主题
+                        this.currentScreen = 'day_hub';
+                    }
+                } catch(e) {}
+                this.isLoading = false;
+            },
+
+            // 以后用来播放 BGM 的方法
+            // playBGM(trackName) { ... }
+
+            playBGM(trackName) {
+                const audio = this.$refs.bgmPlayer;
+                audio.src = `/static/assets/${trackName}.mp3`;
+                audio.play().catch(e => console.log("等待用户交互以播放音频"));
+            }
+        } 
+    } 
+).mount('#app'); 
+</script>

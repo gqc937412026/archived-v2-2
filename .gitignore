@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local secrets and runtime state
+.env
+.env.*
+!.env.example
+local_auth.json
+
+# Editor / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Hugging Face / local model caches
+.cache/
+cache/
+local_model_weights/**/*.bin
+local_model_weights/**/*.safetensors
+local_model_weights/**/*.onnx
+local_model_weights/**/*.pt
+local_model_weights/**/*.ckpt
+
+# Logs
+*.log
